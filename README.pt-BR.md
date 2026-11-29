@@ -34,7 +34,9 @@ cheia na resolução e na taxa de atualização do seu monitor, adiciona o jogo 
 
 ### 1. Baixar e extrair
 
-[![Baixar ZIP](https://img.shields.io/badge/Baixar-ZIP-2ea44f?style=for-the-badge&logo=github)](https://github.com/murilomattioli/bo1-splitscreen-kit/archive/refs/heads/main.zip)
+[![Baixar ZIP](https://img.shields.io/badge/Baixar-ZIP-2ea44f?style=for-the-badge&logo=github)](https://github.com/murilomattioli/bo1-splitscreen-kit/releases/latest/download/bo1-splitscreen-kit.zip)
+
+O botão sempre baixa a versão mais recente ([todas as versões](https://github.com/murilomattioli/bo1-splitscreen-kit/releases)).
 
 Clique com o botão direito no ZIP → **Extrair Tudo** ([ajuda](https://support.microsoft.com/pt-br/windows/zip-and-unzip-files-8d28fa72-f2f9-712f-67df-f80cf89fd4e5)).
 

@@ -34,7 +34,9 @@ resolution and refresh rate, adds the game to your Steam library and creates sho
 
 ### 1. Download and extract
 
-[![Download ZIP](https://img.shields.io/badge/Download-ZIP-2ea44f?style=for-the-badge&logo=github)](https://github.com/murilomattioli/bo1-splitscreen-kit/archive/refs/heads/main.zip)
+[![Download ZIP](https://img.shields.io/badge/Download-ZIP-2ea44f?style=for-the-badge&logo=github)](https://github.com/murilomattioli/bo1-splitscreen-kit/releases/latest/download/bo1-splitscreen-kit.zip)
+
+This always downloads the latest release ([all releases](https://github.com/murilomattioli/bo1-splitscreen-kit/releases)).
 
 Right-click the ZIP → **Extract All** ([help](https://support.microsoft.com/en-us/windows/zip-and-unzip-files-8d28fa72-f2f9-712f-67df-f80cf89fd4e5)).
 
