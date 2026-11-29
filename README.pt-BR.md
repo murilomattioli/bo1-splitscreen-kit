@@ -1,0 +1,229 @@
+# 🎮 Black Ops Split-Screen Kit
+
+[English](README.md) · **Português (Brasil)**
+
+**Tela dividida local no Call of Duty: Black Ops para PC: dois jogadores, dois controles, uma tela.**
+
+A versão de Xbox 360 do Black Ops tinha tela dividida; a de PC nunca teve. Este kit instala o
+[OpenBLOPS-NX](https://github.com/HDErick/OpenBLOPS-NX), uma reconstrução do Black Ops feita pela comunidade que roda nativo
+no Windows e tem tela dividida local, em cima da cópia que você já tem no Steam.
+
+Um único instalador deixa o jogo em tela cheia na resolução e na taxa de atualização do seu monitor, adiciona o jogo à sua
+biblioteca do Steam com ícone e arte próprios e cria atalhos na Área de Trabalho e no Menu Iniciar.
+
+```mermaid
+flowchart LR
+    A["📦 Baixar"] --> B["📂 Extrair"] --> C["⚙️ Rodar o install"] --> D["🎮 Ligar 2 controles"] --> E["🧟 Jogar"]
+```
+
+**Conteúdo:** [Requisitos](#-requisitos) ·
+[Instalação](#-1-baixar) ·
+[Tela dividida](#-6-iniciar-a-tela-dividida) ·
+[Solução de problemas](#-solução-de-problemas) ·
+[Jogar online](#-jogar-online) ·
+[Avançado](#-avançado)
+
+---
+
+## ✅ Requisitos
+
+1. 💻 **Windows 10 ou 11.**
+2. 🕹️ [**Call of Duty: Black Ops**](https://store.steampowered.com/app/42700/?l=brazilian) instalado pelo
+   [**Steam**](https://store.steampowered.com/about/?l=brazilian). Os pacotes de mapas de zumbis (DLC) funcionam, se você tiver.
+3. 🎮 **Dois controles.** Controles de Xbox funcionam direto:
+   [como ligar um no PC](https://support.xbox.com/pt-BR/help/hardware-network/controller/connect-xbox-wireless-controller-to-pc).
+
+---
+
+## 📦 1. Baixar
+
+[**Baixar o kit (ZIP)**](https://github.com/murilomattioli/bo1-splitscreen-kit/archive/refs/heads/main.zip),
+ou use o botão verde **Code** no topo desta página → **Download ZIP**.
+
+## 📂 2. Extrair
+
+1. Abra a pasta **Downloads**.
+2. Clique com o botão direito no arquivo ZIP → **Extrair Tudo** → **Extrair**.
+3. A pasta extraída abre.
+
+Guia da Microsoft, se precisar: [Compactar e descompactar arquivos](https://support.microsoft.com/pt-br/windows/zip-and-unzip-files-8d28fa72-f2f9-712f-67df-f80cf89fd4e5).
+
+## ⚙️ 3. Rodar o instalador
+
+1. Clique duas vezes em **`install`** (o arquivo com ícone de engrenagem).
+2. Se o Windows mostrar *"O Windows protegeu o computador"*, clique em **Mais informações** → **Executar assim mesmo**.
+   O Windows mostra esse aviso para arquivos baixados da internet que não têm assinatura de uma empresa conhecida.
+3. Uma janela de console abre e mostra cada etapa.
+4. Se o Steam estiver aberto, o instalador pede para fechá-lo para salvar os atalhos da biblioteca. Aperte **`S`** e depois
+   **`Enter`**. O Steam abre de novo sozinho.
+5. Quando aparecer **"Pronto"** em verde, aperte qualquer tecla para fechar a janela.
+
+## 🎮 4. Ligar os controles
+
+Ligue **os dois controles**. O primeiro é o **jogador 1**, o segundo é o **jogador 2**.
+
+## ▶️ 5. Abrir o jogo
+
+1. Na **Área de Trabalho**, abra **Black Ops Zumbis** 🧟 (campanha e zumbis) ou **Black Ops Multiplayer** 🔫.
+   O ícone é a caveira do Black Ops com um pequeno selo vermelho.
+2. Na primeira vez, o Firewall do Windows pergunta se o jogo pode usar a rede. Clique em **Permitir**
+   (necessário para jogar online; a tela dividida local funciona de qualquer jeito).
+
+Os dois jogos também aparecem na sua **biblioteca do Steam**, com arte própria.
+
+## 👥 6. Iniciar a tela dividida
+
+1. No menu do jogo, escolha **SPLIT SCREEN**.
+2. Escolha um mapa.
+3. A tela se divide em duas, uma metade para cada jogador.
+
+> A tela dividida funciona nos mapas de **zumbis** e de **multiplayer**, não na campanha.
+> No OpenBLOPS-NX ela é marcada como experimental.
+
+---
+
+## 🆘 Solução de problemas
+
+<details>
+<summary><b>🎮 Um controle não responde</b></summary>
+
+- **Controle de Xbox:** tente outra porta USB ou siga o
+  [guia do Xbox](https://support.xbox.com/pt-BR/help/hardware-network/controller/connect-xbox-wireless-controller-to-pc).
+- **Controles de PlayStation, Switch ou outros:** abra pelo atalho da **Área de Trabalho** (ele inicia o jogo pelo Steam).
+  No Steam, abra **Configurações → Controle** e ative o suporte ao seu tipo de controle. Para trocar os botões, clique com o
+  botão direito no jogo na biblioteca → **Gerenciar → Disposição do controle** (*Controller layout*), ou aperte
+  **`Shift`+`Tab`** dentro do jogo.
+
+</details>
+
+<details>
+<summary><b>🔍 O instalador não acha o jogo</b></summary>
+
+Confira se o [Black Ops está instalado pelo Steam](https://store.steampowered.com/app/42700/?l=brazilian) e rode o instalador
+de novo.
+
+Se o jogo está numa pasta diferente, abra o **PowerShell** na pasta do kit e indique o caminho (ajuste para o seu):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -GameDir "D:\Jogos\Call of Duty Black Ops"
+```
+
+</details>
+
+<details>
+<summary><b>🖥️ Resolução ou taxa de atualização errada (ou monitor novo)</b></summary>
+
+Rode o instalador de novo; ele lê o monitor principal a cada vez.
+
+Para escolher um modo específico, abra o **PowerShell** na pasta do kit:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Resolution 2560x1440 -Refresh 144
+```
+
+</details>
+
+<details>
+<summary><b>📁 Onde ele foi instalado?</b></summary>
+
+Cole isto na barra de endereço do Explorador de Arquivos:
+
+```
+%LOCALAPPDATA%\OpenBLOPS-BO1
+```
+
+</details>
+
+<details>
+<summary><b>🧹 Desinstalar</b></summary>
+
+Clique duas vezes em **`uninstall`**. A sua cópia do jogo no Steam não é tocada, e as configurações e o progresso ficam.
+
+Para apagar também as configurações e o progresso:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
+```
+
+</details>
+
+---
+
+## 🌍 Jogar online
+
+Cada jogador precisa do próprio PC com o kit instalado, e **todos precisam da mesma versão do kit**
+(compare o [`VERSION.txt`](VERSION.txt)).
+
+1. Quem hospeda escolhe **HOST MATCH** (multiplayer) ou **HOST MATCH - ZOMBIES**, com senha se quiser.
+2. Os outros abrem o **SERVER BROWSER** e entram.
+
+Não precisa abrir portas no roteador: se a conexão direta falhar, o jogo passa por um servidor intermediário da comunidade.
+
+**Não achou a partida?** Conecte direto por uma rede local virtual, como o [Radmin VPN](https://www.radmin-vpn.com/):
+
+1. Todos instalam o Radmin VPN e entram na mesma rede.
+2. Quem hospeda inicia uma partida.
+3. Os outros abrem o console do jogo com a tecla **`` ` ``** / **`~`** (abaixo do `Esc`) e digitam o IP do Radmin de quem
+   hospeda:
+
+```
+connect 26.0.0.1:3074
+```
+
+Troque `26.0.0.1` pelo IP que o Radmin mostra ao lado do nome de quem hospeda.
+
+**Mesma conta do Steam em dois PCs:** o Steam deixa só um computador por vez abrir jogos de uma conta. No segundo PC, abra
+pelo **Menu Iniciar → Black Ops (OpenBLOPS)**, que inicia o jogo direto, sem passar pelo Steam.
+
+---
+
+## 🔧 Avançado
+
+<details>
+<summary>O que o instalador faz, opções e como recompilar</summary>
+
+**O que ele faz**
+
+- Acha o Black Ops em qualquer biblioteca do Steam (`appmanifest_42700.acf`) e instala em `%LOCALAPPDATA%\OpenBLOPS-BO1`.
+  `main` e `zone` são links para a pasta do jogo, que nunca é copiada nem alterada.
+- Tela cheia na resolução e na taxa de atualização do monitor principal, com o limite de FPS igual à taxa de atualização.
+- Gera o ícone e a logo de tela dividida na hora da instalação, a partir do ícone do `BlackOps.exe` e da arte que o Steam já
+  guarda do jogo. Nenhuma arte do jogo fica neste repositório.
+- Adiciona os dois executáveis ao Steam como jogos fora da Steam (capa, banner, logo, ícone) e antes faz backup do
+  `shortcuts.vdf` em `backup\`. O Steam é fechado e reaberto para isso.
+- Os atalhos do Menu Iniciar abrem direto; os da Área de Trabalho abrem pelo Steam (para o Steam Input).
+
+**Opções**
+
+| Opção | Efeito |
+|---|---|
+| `-GameDir "<caminho>"` | Usa esta pasta do jogo em vez de procurar no Steam |
+| `-InstallDir "<caminho>"` | Pasta de instalação (padrão `%LOCALAPPDATA%\OpenBLOPS-BO1`) |
+| `-Resolution 1920x1080` | Resolução da tela cheia (padrão: monitor principal) |
+| `-Refresh 165` | Taxa de atualização e limite de FPS (padrão: monitor principal) |
+| `-NoSteam` | Não mexe no Steam; os atalhos da Área de Trabalho abrem direto |
+| `-Yes` | Fecha o Steam sem perguntar |
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoSteam -Yes
+```
+
+**Recompilar os executáveis**
+
+`bin\` tem os executáveis compilados; o [`VERSION.txt`](VERSION.txt) mostra o commit de origem e o SHA-256 de cada um.
+Para recompilar, você precisa do [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/pt-br/downloads/) com
+a carga de trabalho de C++, e do git:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build-from-source.ps1
+```
+
+Use `-Commit <hash>` para compilar outro commit do projeto original. Todos que jogam online juntos precisam da mesma versão.
+
+**Licença e créditos**
+
+O [OpenBLOPS-NX](https://github.com/HDErick/OpenBLOPS-NX) tem licença GPL-3.0
+([`bin/LICENSE-OpenBLOPS-GPL3.txt`](bin/LICENSE-OpenBLOPS-GPL3.txt)) e é um projeto da comunidade sem ligação com a
+Activision. Black Ops é marca da Activision; cada jogador precisa da própria cópia do jogo.
+
+</details>

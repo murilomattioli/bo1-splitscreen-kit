@@ -1,5 +1,7 @@
 # 🎮 Black Ops Split-Screen Kit
 
+**English** · [Português (Brasil)](README.pt-BR.md)
+
 **Local split-screen for Call of Duty: Black Ops on PC: two players, two controllers, one screen.**
 
 The Xbox 360 version of Black Ops had split-screen; the PC version never did. This kit installs
