@@ -12,6 +12,15 @@ function Write-Ok([string] $text) { Write-Host "    $text" -ForegroundColor Gree
 function Write-Info([string] $text) { Write-Host "    $text" }
 function Write-Warn2([string] $text) { Write-Host "    AVISO: $text" -ForegroundColor Yellow }
 
+function Format-DisplayPath([string] $path) {
+    # Mostra caminhos sem o nome de usuário (ex.: %LOCALAPPDATA%\OpenBLOPS-BO1).
+    foreach ($v in 'LOCALAPPDATA', 'APPDATA', 'USERPROFILE') {
+        $root = [Environment]::GetEnvironmentVariable($v)
+        if ($root -and $path.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { return "%$v%" + $path.Substring($root.Length) }
+    }
+    return $path
+}
+
 function Import-Kit {
     if (-not ('Bo1Kit.Steam' -as [type])) {
         $src = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'Kit.cs')
@@ -98,6 +107,14 @@ function Stop-SteamClient([string] $steamRoot, [switch] $Yes) {
     for ($i = 0; $i -lt 60 -and (Test-SteamRunning); $i++) { Start-Sleep -Seconds 1 }
     if (Test-SteamRunning) { throw 'O Steam não fechou. Feche pelo menu Steam > Sair e rode de novo.' }
     return $true
+}
+
+function Start-SteamClient([string] $steamRoot) {
+    # Abre o Steam como processo independente (via WMI). Se ele for filho deste console, ao iniciar do zero
+    # ele derruba a janela do instalador, e a pessoa não vê o fim nem os erros.
+    $exe = Join-Path $steamRoot 'steam.exe'
+    $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "`"$exe`""; CurrentDirectory = $steamRoot }
+    if ($r.ReturnValue -ne 0) { Write-Warn2 "não consegui reabrir o Steam (código $($r.ReturnValue)); abra pelo menu Iniciar" }
 }
 
 function Remove-Junction([string] $path) {

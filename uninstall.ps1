@@ -34,9 +34,9 @@ if ($steamRoot -and -not $NoSteam) {
         }
         $removed = [Bo1Kit.Steam]::Remove($root, $names)
         [Bo1Kit.Steam]::Save($root, $vdfPath)
-        Write-Ok "Conta $acc`: $removed atalho(s) removido(s)"
+        Write-Ok "Biblioteca do Steam: $removed atalho(s) removido(s)"
     }
-    if ($wasRunning) { Start-Process -FilePath (Join-Path $steamRoot 'steam.exe') }
+    if ($wasRunning) { Start-SteamClient $steamRoot }
 }
 
 Write-Step 'Removendo atalhos'
@@ -51,7 +51,7 @@ $startDir = Join-Path ([Environment]::GetFolderPath('Programs')) 'Black Ops (Ope
 if (Test-Path -LiteralPath $startDir) { Remove-Item -LiteralPath $startDir -Recurse -Force }
 
 if (Test-Path -LiteralPath $InstallDir) {
-    Write-Step "Removendo $InstallDir"
+    Write-Step "Removendo $(Format-DisplayPath $InstallDir)"
     foreach ($name in 'main', 'zone') {
         $link = Join-Path $InstallDir $name
         if ((Test-Path -LiteralPath $link) -and -not (Remove-Junction $link)) {
@@ -67,6 +67,6 @@ if (Test-Path -LiteralPath $InstallDir) {
         }
     }
     if ($RemoveSaves -or -not (Get-ChildItem -LiteralPath $InstallDir -Force)) { Remove-Item -LiteralPath $InstallDir -Recurse -Force }
-    else { Write-Info "Configurações e progresso mantidos em $InstallDir\players (use -RemoveSaves para apagar)" }
+    else { Write-Info "Configurações e progresso mantidos em $(Format-DisplayPath $InstallDir)\players (use -RemoveSaves para apagar)" }
 }
 Write-Host "`nRemovido. A pasta do Black Ops não foi tocada." -ForegroundColor Green

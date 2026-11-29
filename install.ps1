@@ -43,11 +43,11 @@ if (-not (Test-GameDir $GameDir)) {
 }
 $GameDir = (Resolve-Path -LiteralPath $GameDir).Path
 $zones = @(Get-ChildItem -LiteralPath (Join-Path $GameDir 'zone') -Recurse -Filter 'zombie_*.ff' | Where-Object { $_.Name -notmatch '_patch' })
-Write-Ok "Jogo: $GameDir"
+Write-Ok "Jogo: $(Format-DisplayPath $GameDir)"
 Write-Info "Mapas de zumbis encontrados: $($zones.Count)"
 
 # --- 2. Arquivos ---------------------------------------------------------------------------
-Write-Step "Instalando em $InstallDir"
+Write-Step "Instalando em $(Format-DisplayPath $InstallDir)"
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 foreach ($f in 'OpenBLOPS.exe', 'OpenBLOPS-MP.exe', 'steam_api.dll', 'LICENSE-OpenBLOPS-GPL3.txt') {
     Copy-Item -LiteralPath (Join-Path $kit "bin\$f") -Destination $InstallDir -Force
@@ -186,9 +186,9 @@ if (-not $NoSteam -and ($steamRoot -or $TestSteamUserdata)) {
             $runIds[$g.key] = [Bo1Kit.Steam]::RunGameId($appid)
         }
         [Bo1Kit.Steam]::Save($root, $vdfPath)
-        Write-Ok "Conta $acc`: 2 jogos com capa, ícone e logo"
+        Write-Ok "Biblioteca do Steam: 2 jogos com capa, ícone e logo"
     }
-    if ($wasRunning) { Start-Process -FilePath (Join-Path $steamRoot 'steam.exe'); Write-Info 'Steam aberto de novo' }
+    if ($wasRunning) { Start-SteamClient $steamRoot; Write-Info 'Steam aberto de novo' }
 }
 
 $desktop = [Environment]::GetFolderPath('Desktop')
