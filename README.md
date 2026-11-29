@@ -1,113 +1,114 @@
-# 🎮 Black Ops com tela dividida
+# 🎮 Black Ops with split-screen
 
-Com isto, duas pessoas jogam Black Ops no mesmo computador.
-A tela fica dividida em duas: uma metade para cada um. 🧑‍🤝‍🧑
-
----
-
-## ✋ Antes de começar
-
-Você precisa de 3 coisas:
-
-1. 💻 Um computador com Windows.
-2. 🕹️ O jogo **Call of Duty: Black Ops** instalado no **Steam**.
-3. 🎮🎮 Dois controles (de Xbox é o mais fácil).
-
-Tem as 3? Então vamos! 🚀
+With this, two people can play Black Ops on the same computer.
+The screen splits in two: one half for each player. 🧑‍🤝‍🧑
 
 ---
 
-## 📦 Passo 1: pegar a caixinha
+## ✋ Before you start
 
-1. Aperte o botão verde **Code** aqui em cima.
-2. Aperte **Download ZIP**.
-3. Um arquivo vai baixar. Ele é uma caixinha fechada. 📦
+You need 3 things:
 
-## 📂 Passo 2: abrir a caixinha
+1. 💻 A computer with Windows.
+2. 🕹️ **Call of Duty: Black Ops** installed on **Steam**.
+3. 🎮🎮 Two controllers (Xbox controllers are the easiest).
 
-1. Ache o arquivo que baixou (ele está na pasta **Downloads**).
-2. Clique nele com o **botão direito** do mouse. 🖱️
-3. Aperte **Extrair tudo**.
-4. Aperte **Extrair**.
-5. Uma pasta nova abre. Pronto, a caixinha está aberta! 🎉
-
-## 🪄 Passo 3: apertar o botão mágico
-
-1. Dentro da pasta, ache o arquivo **install** (com uma engrenagem ⚙️).
-2. Clique **duas vezes** nele.
-3. Se aparecer uma tela azul dizendo "o Windows protegeu o computador":
-   aperte **Mais informações** e depois **Executar assim mesmo**.
-4. Uma janela preta abre e escreve várias coisas. Pode deixar ela trabalhar. ⏳
-5. Se ela perguntar se pode fechar o Steam, aperte a tecla **S** e depois **Enter**.
-6. Quando aparecer **"Pronto"** em verde ✅, aperte qualquer tecla. A janela fecha.
-
-## 🎮 Passo 4: ligar os controles
-
-1. Ligue os **dois controles** no computador.
-2. O primeiro controle é o **jogador 1**. O segundo é o **jogador 2**.
-
-## ▶️ Passo 5: abrir o jogo
-
-1. Olhe na **Área de Trabalho** (a tela com os ícones).
-2. Tem um ícone novo: uma caveira 💀 com uma bolinha vermelha 🔴.
-3. Clique duas vezes em **Black Ops Zumbis** 🧟 (ou **Black Ops Multiplayer** 🔫).
-4. Na primeira vez, o Windows pergunta se o jogo pode usar a internet. Aperte **Permitir**.
-
-## 🧑‍🤝‍🧑 Passo 6: jogar junto
-
-1. No menu do jogo, escolha **SPLIT SCREEN**.
-2. Escolha um mapa.
-3. A tela divide em duas. Cada um joga na sua metade. 🎉
-
-**Divirta-se!** 🥳
+Got all 3? Let's go! 🚀
 
 ---
 
-## 🆘 Deu problema?
+## 📦 Step 1: get the box
 
-- **O controle não funciona?**
-  Abra o jogo pelo ícone da Área de Trabalho (ele abre pelo Steam).
-  No Steam, vá em **Configurações → Controle** e ligue o seu tipo de controle.
-- **Não achou o jogo?**
-  Instale o Black Ops no Steam primeiro e faça o **Passo 3** de novo.
-- **Trocou de monitor ou de computador?**
-  Faça o **Passo 3** de novo. Ele arruma tudo sozinho.
-- **Quer tirar tudo?**
-  Clique duas vezes em **uninstall** 🧹. O jogo do Steam não é apagado.
+1. Press the green **Code** button up here.
+2. Press **Download ZIP**.
+3. A file downloads. It is a closed box. 📦
+
+## 📂 Step 2: open the box
+
+1. Find the file you downloaded (it is in your **Downloads** folder).
+2. Click it with the **right** mouse button. 🖱️
+3. Press **Extract All**.
+4. Press **Extract**.
+5. A new folder opens. The box is open! 🎉
+
+## 🪄 Step 3: press the magic button
+
+1. In the folder, find the file called **install** (it has a gear ⚙️).
+2. Click it **two times**.
+3. If a blue screen says "Windows protected your PC":
+   press **More info**, then **Run anyway**.
+4. A black window opens and writes lots of things. Let it work. ⏳
+5. If it asks to close Steam, press the **Y** key and then **Enter**.
+6. When you see **"Pronto"** in green ✅ (it means "done"), press any key. The window closes.
+
+## 🎮 Step 4: plug in the controllers
+
+1. Plug **both controllers** into the computer.
+2. The first controller is **player 1**. The second one is **player 2**.
+
+## ▶️ Step 5: open the game
+
+1. Look at your **Desktop** (the screen with the icons).
+2. There is a new icon: a skull 💀 with a little red dot 🔴.
+3. Click **Black Ops Zumbis** 🧟 (zombies) or **Black Ops Multiplayer** 🔫 two times.
+4. The first time, Windows asks if the game can use the internet. Press **Allow**.
+
+## 🧑‍🤝‍🧑 Step 6: play together
+
+1. In the game menu, choose **SPLIT SCREEN**.
+2. Choose a map.
+3. The screen splits in two. Each player plays on their half. 🎉
+
+**Have fun!** 🥳
 
 ---
 
-## 🌍 Jogar com alguém em outra casa
+## 🆘 Something went wrong?
 
-1. Os dois fazem os passos **1 a 3**, cada um no seu computador.
-2. Um abre o jogo e escolhe **HOST MATCH** (é quem "faz a festa"). 🏠
-3. O outro abre o jogo e escolhe **SERVER BROWSER** e entra na festa. 🚪
-4. Os dois precisam ter **a mesma caixinha** (o mesmo download).
+- **The controller does not work?**
+  Open the game with the Desktop icon (it opens through Steam).
+  In Steam, go to **Settings → Controller** and turn on your kind of controller.
+- **It can't find the game?**
+  Install Black Ops on Steam first, then do **Step 3** again.
+- **New monitor or new computer?**
+  Do **Step 3** again. It fixes everything by itself.
+- **Want to remove everything?**
+  Click **uninstall** 🧹 two times. Your Steam game is not deleted.
 
-**Usando a mesma conta do Steam nos dois computadores?**
-Num deles, abra o jogo pelo **Menu Iniciar → Black Ops (OpenBLOPS)**, não pelo ícone da Área de Trabalho.
-O Steam só deixa um computador por vez abrir jogo pela mesma conta. 😉
+---
+
+## 🌍 Play with someone in another house
+
+1. Both of you do **Steps 1 to 3**, each on your own computer.
+2. One opens the game and chooses **HOST MATCH** (they throw the party). 🏠
+3. The other opens the game, chooses **SERVER BROWSER** and joins the party. 🚪
+4. You both need **the same box** (the same download).
+
+**Using the same Steam account on both computers?**
+On one of them, open the game from **Start menu → Black Ops (OpenBLOPS)**, not from the Desktop icon.
+Steam lets only one computer at a time open a game with the same account. 😉
 
 ---
 
 <details>
-<summary>🧑‍🔧 Para adultos: detalhes técnicos</summary>
+<summary>🧑‍🔧 For grown-ups: technical details</summary>
 
-- Instala o [OpenBLOPS-NX](https://github.com/HDErick/OpenBLOPS-NX) (Black Ops 1 nativo, GPL-3.0) em
-  `%LOCALAPPDATA%\OpenBLOPS-BO1`. As pastas `main` e `zone` são links para a pasta do jogo, que não é copiada nem alterada.
-- Tela cheia na resolução e nos Hz do monitor principal, FPS limitado aos Hz. Para escolher:
-  `install.ps1 -Resolution 2560x1440 -Refresh 144`. Jogo em outra pasta: `-GameDir "D:\...\Call of Duty Black Ops"`.
-  Sem mexer no Steam: `-NoSteam`.
-- Ícone e logo de split-screen são gerados na hora a partir do ícone do `BlackOps.exe` e das imagens que o Steam já tem
-  do jogo. Nenhuma arte do jogo está neste repositório.
-- Adiciona os dois executáveis ao Steam como jogos fora da Steam (capa, logo, ícone) e faz backup do `shortcuts.vdf` em
-  `backup\`. Fecha e reabre o Steam para isso.
-- `uninstall.ps1` desfaz tudo; mantém `players\` (configurações e progresso), a menos que use `-RemoveSaves`.
-- Split-screen: zumbis e mapas de multiplayer, não campanha; experimental no OpenBLOPS. Online: HOST MATCH / SERVER
-  BROWSER, ou VPN de rede local (Radmin) e `connect <IP>:3074` no console.
-- `bin\` tem os executáveis compilados; `VERSION.txt` diz o commit e o SHA-256 de cada um. Todos que jogam online juntos
-  precisam da mesma versão. Para recompilar: `build-from-source.ps1` (VS 2022 Build Tools com C++, git).
-- O OpenBLOPS-NX é um projeto da comunidade, sem ligação com a Activision. Black Ops é marca da Activision; cada pessoa
-  precisa da própria cópia do jogo.
+- Installs [OpenBLOPS-NX](https://github.com/HDErick/OpenBLOPS-NX) (native Black Ops 1, GPL-3.0) to
+  `%LOCALAPPDATA%\OpenBLOPS-BO1`. The `main` and `zone` folders are links to the game folder, which is never copied or changed.
+- Fullscreen at the primary monitor's resolution and refresh rate, FPS capped to the refresh rate. To choose:
+  `install.ps1 -Resolution 2560x1440 -Refresh 144`. Game in another folder: `-GameDir "D:\...\Call of Duty Black Ops"`.
+  Leave Steam alone: `-NoSteam`.
+- The split-screen icon and logo are generated at install time from the `BlackOps.exe` icon and the images Steam already
+  has for the game. No game art is stored in this repository.
+- Adds both executables to Steam as non-Steam games (capsule, logo, icon) and backs up `shortcuts.vdf` to `backup\`.
+  Steam is closed and reopened for this.
+- `uninstall.ps1` undoes everything and keeps `players\` (settings and progress) unless you pass `-RemoveSaves`.
+- Split-screen works in zombies and multiplayer maps, not the campaign, and is experimental in OpenBLOPS. Online: HOST MATCH /
+  SERVER BROWSER, or a LAN VPN (Radmin) and `connect <IP>:3074` in the console.
+- `bin\` holds the compiled executables; `VERSION.txt` lists the commit and the SHA-256 of each. Everyone playing online
+  together needs the same version. To rebuild: `build-from-source.ps1` (VS 2022 Build Tools with C++, git).
+- The installer's messages are in Brazilian Portuguese.
+- OpenBLOPS-NX is a community project with no affiliation with Activision. Black Ops is a trademark of Activision; each
+  person needs their own copy of the game.
 
 </details>
