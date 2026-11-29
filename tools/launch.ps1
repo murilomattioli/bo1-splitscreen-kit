@@ -47,20 +47,28 @@ function Show-Question([string] $text) {
 if (-not (Test-Path -LiteralPath (Join-Path $dir 'noupdate'))) {
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" `
-            -Headers @{ 'User-Agent' = 'bo1-splitscreen-kit' } -TimeoutSec 5
+        # A página releases/latest redireciona para a tag mais nova. Ela não tem o limite de 60 consultas por hora
+        # da API do GitHub sem login, que vários PCs na mesma rede esgotam rápido.
+        $request = [System.Net.HttpWebRequest]::Create("https://github.com/$repo/releases/latest")
+        $request.AllowAutoRedirect = $false
+        $request.UserAgent = 'bo1-splitscreen-kit'
+        $request.Timeout = 5000
+        $response = $request.GetResponse()
+        try { $location = $response.Headers['Location'] } finally { $response.Close() }
+        if ($location -notmatch '/releases/tag/(v[0-9][0-9.]*)$') { throw "resposta inesperada do GitHub: '$location'" }
+        $latest = $Matches[1]
         $installed = Get-InstalledTag
-        if ((ConvertTo-KitVersion $release.tag_name) -gt (ConvertTo-KitVersion $installed)) {
-            $answer = Show-Question ("Há uma versão nova do kit: $($release.tag_name) (instalada: $installed).`n`n" +
+        if ((ConvertTo-KitVersion $latest) -gt (ConvertTo-KitVersion $installed)) {
+            $answer = Show-Question ("Há uma versão nova do kit: $latest (instalada: $installed).`n`n" +
                 'Atualizar agora? Leva alguns segundos e o jogo abre em seguida.')
             if ($answer -eq [System.Windows.Forms.DialogResult]::Yes) {
-                $asset = @($release.assets | Where-Object { $_.name -eq 'bo1-splitscreen-kit.zip' })[0]
-                if (-not $asset) { throw "a release $($release.tag_name) não tem o bo1-splitscreen-kit.zip" }
-                $tmp = Join-Path $env:TEMP ('bo1-splitscreen-kit-' + $release.tag_name)
+                $release = @{ tag_name = $latest }
+                $tmp = Join-Path $env:TEMP ('bo1-splitscreen-kit-' + $latest)
                 if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force }
                 New-Item -ItemType Directory -Path $tmp | Out-Null
                 $zip = Join-Path $tmp 'kit.zip'
-                Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $zip -TimeoutSec 180
+                Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$repo/releases/download/$latest/bo1-splitscreen-kit.zip" `
+                    -OutFile $zip -TimeoutSec 180
                 Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
                 $installer = Join-Path $tmp 'bo1-splitscreen-kit\install.ps1'
                 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -Update -InstallDir $dir *>> $log
