@@ -54,6 +54,13 @@ $src = Join-Path $WorkDir 'OpenBLOPS-NX'
 if (-not (Test-Path (Join-Path $src '.git'))) { git clone $repoUrl $src }
 git -C $src fetch --depth 1 origin $Commit
 git -C $src checkout --force $Commit
+# Correções do kit sobre o código original (patches\*.patch, em ordem)
+$patches = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'patches') -Filter '*.patch' -ErrorAction SilentlyContinue | Sort-Object Name)
+foreach ($patch in $patches) {
+    git -C $src apply --whitespace=nowarn $patch.FullName
+    if ($LASTEXITCODE) { throw "O patch $($patch.Name) não se aplica ao commit $Commit." }
+    Write-Ok "patch aplicado: $($patch.Name)"
+}
 
 Write-Step 'Compilando (32 bits, split-screen ligado)'
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $src 'tools\pc\build.ps1') -CMake $cmake -DirectXSdk $dx -Jobs $Jobs
@@ -64,7 +71,9 @@ Copy-Item (Join-Path $src 'src\steam\redistributable_bin\steam_api.dll') (Join-P
 Copy-Item (Join-Path $src 'LICENSE') (Join-Path $PSScriptRoot 'bin\LICENSE-OpenBLOPS-GPL3.txt') -Force
 
 $hashes = Get-FileHash (Join-Path $PSScriptRoot 'bin\OpenBLOPS.exe'), (Join-Path $PSScriptRoot 'bin\OpenBLOPS-MP.exe') -Algorithm SHA256
-$v = @("OpenBLOPS-NX commit $Commit", "fonte: $repoUrl", "compilado: $(Get-Date -Format 'yyyy-MM-dd')", 'opções: Win32, Release, KISAK_DIRECT_CONNECT=ON, KISAK_EXPERIMENTAL_SPLITSCREEN=ON')
+$v = @("OpenBLOPS-NX commit $Commit", "fonte: $repoUrl")
+if ($patches.Count) { $v += 'patches do kit: ' + (($patches | ForEach-Object Name) -join ', ') }
+$v += @("compilado: $(Get-Date -Format 'yyyy-MM-dd')", 'opções: Win32, Release, KISAK_DIRECT_CONNECT=ON, KISAK_EXPERIMENTAL_SPLITSCREEN=ON')
 $v += $hashes | ForEach-Object { "sha256 $($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
 Set-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSION.txt') -Value $v -Encoding UTF8
 Write-Ok 'bin\ e VERSION.txt atualizados. Rode install.ps1 de novo em cada PC.'
