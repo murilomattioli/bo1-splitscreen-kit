@@ -88,12 +88,16 @@ The first time, Windows Firewall asks about network access. Click **Allow** (nee
 <details>
 <summary><b>🔍 The installer can't find the game</b></summary>
 
-Make sure [Black Ops is installed through Steam](https://store.steampowered.com/app/42700/), then run the installer again.
+The installer looks for the game on every drive, in the Steam libraries of that PC and in common Steam folders. If it
+still can't find it, a window opens: select the **Call of Duty Black Ops** folder (the one with `BlackOps.exe`) or any
+folder above it, such as `steamapps\common`.
 
-If the game is in a custom folder, open **PowerShell** in the kit folder and point to it (adjust the path):
+Make sure [Black Ops is installed through Steam](https://store.steampowered.com/app/42700/) first.
+
+To skip the search, open **PowerShell** in the kit folder and pass the game folder (replace the placeholder with yours):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -GameDir "D:\Games\Call of Duty Black Ops"
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -GameDir "<game folder>"
 ```
 
 </details>
@@ -171,7 +175,7 @@ launch from **Start menu → Black Ops (OpenBLOPS)**, which starts the game dire
 
 **What it does**
 
-- Finds Black Ops in any Steam library (`appmanifest_42700.acf`) and installs to `%LOCALAPPDATA%\OpenBLOPS-BO1`.
+- Finds Black Ops on any drive (Steam libraries, then common Steam folders; a folder picker if both fail) and installs to `%LOCALAPPDATA%\OpenBLOPS-BO1`.
   `main` and `zone` are junctions to the game folder, which is never copied or modified.
 - Fullscreen at the primary monitor's resolution and refresh rate, with the FPS cap set to the refresh rate.
 - Generates the split-screen icon and logo at install time from the `BlackOps.exe` icon and the artwork Steam already
@@ -185,7 +189,7 @@ launch from **Start menu → Black Ops (OpenBLOPS)**, which starts the game dire
 
 | Option | Effect |
 |---|---|
-| `-GameDir "<path>"` | Use this game folder instead of searching Steam |
+| `-GameDir "<path>"` | Use this game folder instead of searching for it |
 | `-InstallDir "<path>"` | Install location (default `%LOCALAPPDATA%\OpenBLOPS-BO1`) |
 | `-Resolution 1920x1080` | Fullscreen resolution (default: primary monitor) |
 | `-Refresh 165` | Refresh rate and FPS cap (default: primary monitor) |

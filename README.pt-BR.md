@@ -89,13 +89,16 @@ Na primeira vez, o Firewall do Windows pergunta sobre o acesso à rede. Clique e
 <details>
 <summary><b>🔍 O instalador não acha o jogo</b></summary>
 
-Confira se o [Black Ops está instalado pelo Steam](https://store.steampowered.com/app/42700/?l=brazilian) e rode o instalador
-de novo.
+O instalador procura o jogo em todos os discos, nas bibliotecas do Steam daquele PC e nas pastas comuns do Steam. Se
+mesmo assim não achar, abre uma janela: escolha a pasta **Call of Duty Black Ops** (a que tem o `BlackOps.exe`) ou qualquer
+pasta acima dela, como `steamapps\common`.
 
-Se o jogo está numa pasta diferente, abra o **PowerShell** na pasta do kit e indique o caminho (ajuste para o seu):
+Confira antes se o [Black Ops está instalado pelo Steam](https://store.steampowered.com/app/42700/?l=brazilian).
+
+Para pular a busca, abra o **PowerShell** na pasta do kit e indique a pasta do jogo (troque pelo seu caminho):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -GameDir "D:\Jogos\Call of Duty Black Ops"
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -GameDir "<pasta do jogo>"
 ```
 
 </details>
@@ -174,7 +177,8 @@ pelo **Menu Iniciar → Black Ops (OpenBLOPS)**, que inicia o jogo direto, sem p
 
 **O que ele faz**
 
-- Acha o Black Ops em qualquer biblioteca do Steam (`appmanifest_42700.acf`) e instala em `%LOCALAPPDATA%\OpenBLOPS-BO1`.
+- Acha o Black Ops em qualquer disco (bibliotecas do Steam, depois pastas comuns do Steam; uma janela para escolher a
+  pasta se as duas falharem) e instala em `%LOCALAPPDATA%\OpenBLOPS-BO1`.
   `main` e `zone` são links para a pasta do jogo, que nunca é copiada nem alterada.
 - Tela cheia na resolução e na taxa de atualização do monitor principal, com o limite de FPS igual à taxa de atualização.
 - Gera o ícone e a logo de tela dividida na hora da instalação, a partir do ícone do `BlackOps.exe` e da arte que o Steam já
@@ -187,7 +191,7 @@ pelo **Menu Iniciar → Black Ops (OpenBLOPS)**, que inicia o jogo direto, sem p
 
 | Opção | Efeito |
 |---|---|
-| `-GameDir "<caminho>"` | Usa esta pasta do jogo em vez de procurar no Steam |
+| `-GameDir "<caminho>"` | Usa esta pasta do jogo em vez de procurar |
 | `-InstallDir "<caminho>"` | Pasta de instalação (padrão `%LOCALAPPDATA%\OpenBLOPS-BO1`) |
 | `-Resolution 1920x1080` | Resolução da tela cheia (padrão: monitor principal) |
 | `-Refresh 165` | Taxa de atualização e limite de FPS (padrão: monitor principal) |
