@@ -13,6 +13,7 @@ cheia na resolução e na taxa de atualização do seu monitor, adiciona o jogo 
 
 **Conteúdo:** [Requisitos](#-requisitos) ·
 [Instalação](#-instalação) ·
+[O Windows bloqueou o instalador](#-o-windows-bloqueou-o-instalador) ·
 [Jogar em tela dividida](#-jogar-em-tela-dividida) ·
 [Solução de problemas](#-solução-de-problemas) ·
 [Jogar online](#-jogar-online) ·
@@ -48,6 +49,7 @@ instante: digite **`S`** e aperte **`Enter`**. Quando aparecer **Pronto**, apert
 <img src="docs/img/installer.png" alt="A janela do instalador depois de uma instalação concluída" width="760">
 
 > Se o Windows mostrar *"O Windows protegeu o computador"*, clique em **Mais informações** → **Executar assim mesmo**.
+> Se ele disser *"O controle inteligente de aplicativos bloqueou um aplicativo"*, veja [O Windows bloqueou o instalador](#-o-windows-bloqueou-o-instalador).
 
 ### 3. Abrir o jogo
 
@@ -59,6 +61,34 @@ Use os atalhos novos na Área de Trabalho ou no Menu Iniciar, ou ache o jogo na 
 Na primeira vez, o Firewall do Windows pergunta sobre o acesso à rede. Clique em **Permitir** (necessário para jogar online).
 
 <img src="docs/img/firewall.png" alt="Pedido do Firewall do Windows para o openblops.exe" width="320">
+
+---
+
+## 🔒 O Windows bloqueou o instalador
+
+Se o Windows disser **"O controle inteligente de aplicativos bloqueou um aplicativo"**, o **Controle inteligente de
+aplicativos** do Windows 11 está ligado. Ele bloqueia programas sem assinatura digital, e isso inclui este kit e o jogo.
+Ele não tem exceção por programa, então precisa ficar desligado para jogar. O antivírus do Windows (Microsoft Defender)
+continua ligado.
+
+1. Aperte **`Win`+`R`**, cole a linha abaixo e aperte **`Enter`**. Ela abre a tela do Controle inteligente de aplicativos.
+
+   ```text
+   windowsdefender://smartapp
+   ```
+
+   (Ou: **Segurança do Windows** → **Controle de aplicativos e do navegador** → **Configurações do Controle inteligente
+   de aplicativos**.)
+2. Escolha **Desativado** e confirme se o Windows perguntar.
+
+   <img src="docs/img/smart-app-control.png" alt="Tela do Controle inteligente de aplicativos com a opção Desativado destacada" width="440">
+3. Rode o **`install`** de novo.
+
+> No Windows 11 atualizado desde abril de 2026, dá para religar depois na mesma tela, mas o jogo não abre enquanto ele
+> estiver ligado. Em versões mais antigas, desligar não tem volta sem reinstalar o Windows
+> ([detalhes](https://blog.topedia.com/posts/smart-app-control-in-windows-11-can-now-be-re-enabled-without-reinstalling)).
+
+Se o instalador chegar a rodar com o Controle inteligente ligado, ele mostra estes passos e abre a tela para você.
 
 ---
 

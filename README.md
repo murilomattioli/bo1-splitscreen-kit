@@ -13,6 +13,7 @@ resolution and refresh rate, adds the game to your Steam library and creates sho
 
 **Contents:** [Requirements](#-requirements) ·
 [Install](#-install) ·
+[Windows blocked the installer](#-windows-blocked-the-installer) ·
 [Play split-screen](#-play-split-screen) ·
 [Troubleshooting](#-troubleshooting) ·
 [Online play](#-online-play) ·
@@ -48,6 +49,7 @@ moment: type **`S`** and press **`Enter`**. When **Pronto** ("done") appears, pr
 <img src="docs/img/installer.png" alt="The installer window after a successful install" width="760">
 
 > If Windows shows *"Windows protected your PC"*, click **More info** → **Run anyway**.
+> If it says *"Smart App Control blocked an app"*, see [Windows blocked the installer](#-windows-blocked-the-installer).
 
 ### 3. Open the game
 
@@ -59,6 +61,32 @@ Use the new shortcuts on the Desktop or in the Start menu, or find the game in y
 The first time, Windows Firewall asks about network access. Click **Allow** (needed for online play).
 
 <img src="docs/img/firewall.png" alt="Windows Firewall prompt for openblops.exe" width="320">
+
+---
+
+## 🔒 Windows blocked the installer
+
+If Windows says **"Smart App Control blocked an app"**, the Windows 11 **Smart App Control** is on. It blocks programs
+without a digital signature, and that includes this kit and the game. It has no per-app exception, so it has to be off
+to play. The Windows antivirus (Microsoft Defender) stays on.
+
+1. Press **`Win`+`R`**, paste the line below and press **`Enter`**. It opens the Smart App Control screen.
+
+   ```text
+   windowsdefender://smartapp
+   ```
+
+   (Or: **Windows Security** → **App & browser control** → **Smart App Control settings**.)
+2. Select **Off** and confirm if Windows asks.
+
+   <img src="docs/img/smart-app-control.png" alt="Smart App Control screen with the Off option highlighted (Portuguese Windows)" width="440">
+3. Run **`install`** again.
+
+> On Windows 11 updated since April 2026 you can turn it back on later in the same screen, but the game will not open
+> while it is on. On older builds, turning it off cannot be undone without reinstalling Windows
+> ([details](https://blog.topedia.com/posts/smart-app-control-in-windows-11-can-now-be-re-enabled-without-reinstalling)).
+
+If the installer itself runs and Smart App Control is on, it shows these steps and opens the screen for you.
 
 ---
 
