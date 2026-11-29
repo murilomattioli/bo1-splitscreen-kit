@@ -62,6 +62,12 @@ Na primeira vez, o Firewall do Windows pergunta sobre o acesso à rede. Clique e
 
 <img src="docs/img/firewall.png" alt="Pedido do Firewall do Windows para o openblops.exe" width="320">
 
+### 4. Atualizações
+
+Os atalhos abrem primeiro um pequeno iniciador. Quando sai uma versão nova do kit, ele pergunta se quer atualizar:
+responda **Sim** e o jogo abre logo em seguida. Sem internet, o jogo só abre. Instalações anteriores à v1.2.0 precisam
+rodar o `install` mais uma vez para ganhar o iniciador.
+
 ---
 
 ## 🔒 O Windows bloqueou o instalador
@@ -228,7 +234,11 @@ pelo **Menu Iniciar → Black Ops (OpenBLOPS)**, que inicia o jogo direto, sem p
   guarda do jogo. Nenhum arquivo do jogo fica neste repositório; `docs/img` só tem as capturas usadas aqui.
 - Adiciona os dois executáveis ao Steam como jogos fora da Steam (capa, banner, logo, ícone) e antes faz backup do
   `shortcuts.vdf` em `backup\`. O Steam é fechado e reaberto para isso.
-- Os atalhos do Menu Iniciar abrem direto; os da Área de Trabalho abrem pelo Steam (para o Steam Input).
+- Todos os atalhos abrem o `launch.ps1`, que consulta a release mais recente no GitHub, oferece a atualização
+  (`install.ps1 -Update` troca só os arquivos do kit, sem mexer no Steam nem nos atalhos) e então abre o jogo e espera
+  ele fechar. Os atalhos do Menu Iniciar abrem direto; os da Área de Trabalho abrem pelo Steam (para o Steam Input).
+- Para desligar a verificação de atualização, crie um arquivo vazio chamado `noupdate` em
+  `%LOCALAPPDATA%\OpenBLOPS-BO1`. O resultado das atualizações fica no `update.log`, na mesma pasta.
 
 **Opções**
 

@@ -62,6 +62,12 @@ The first time, Windows Firewall asks about network access. Click **Allow** (nee
 
 <img src="docs/img/firewall.png" alt="Windows Firewall prompt for openblops.exe" width="320">
 
+### 4. Updates
+
+The shortcuts open a small launcher first. When a new kit release is out, it asks whether to update: answer **Yes** and
+the game opens right after. Without internet the game just opens. Installs older than v1.2.0 need to run `install` once
+more to get the launcher.
+
 ---
 
 ## 🔒 Windows blocked the installer
@@ -224,7 +230,11 @@ launch from **Start menu → Black Ops (OpenBLOPS)**, which starts the game dire
   caches for the game. No game files are stored in this repository; `docs/img` only holds the screenshots used here.
 - Adds both executables to Steam as non-Steam games (capsule, hero, logo, icon) and backs up `shortcuts.vdf` to
   `backup\` first. Steam is closed and reopened for this.
-- Start menu shortcuts launch directly; Desktop shortcuts launch through Steam (for Steam Input).
+- All shortcuts start `launch.ps1`, which checks the latest GitHub release, offers the update (`install.ps1 -Update`
+  swaps only the kit files, without touching Steam or the shortcuts) and then starts the game and waits for it. Start
+  menu shortcuts launch directly; Desktop shortcuts launch through Steam (for Steam Input).
+- To turn off the update check, create an empty file named `noupdate` in `%LOCALAPPDATA%\OpenBLOPS-BO1`. Update
+  results go to `update.log` in the same folder.
 - Installer messages are in Brazilian Portuguese.
 
 **Options**
