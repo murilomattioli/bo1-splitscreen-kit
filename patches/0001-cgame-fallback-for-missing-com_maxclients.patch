@@ -1,0 +1,26 @@
+diff --git a/src/cgame_mp/cg_servercmds_mp.cpp b/src/cgame_mp/cg_servercmds_mp.cpp
+index 980c6fc..3b488e1 100644
+--- a/src/cgame_mp/cg_servercmds_mp.cpp
++++ b/src/cgame_mp/cg_servercmds_mp.cpp
+@@ -189,6 +189,21 @@ void __cdecl CG_ParseServerInfo(int localClientNum)
+         Dvar_SetStringByName("g_gametype", cgs->gametype);
+     v3 = Info_ValueForKey(info, "com_maxclients");
+     cgs->maxclients = atoi(v3);
++    // bo1-splitscreen-kit: a direct-connect Zombies host can send a serverinfo without a
++    // valid com_maxclients, and the client then died on the assert below while joining.
++    // Fall back to the host's sv_maxclients, then to this client's com_maxclients.
++    if ( cgs->maxclients < 1 || cgs->maxclients > 32 )
++    {
++        int fallback = atoi(Info_ValueForKey(info, "sv_maxclients"));
++        if ( fallback < 1 || fallback > 32 )
++            fallback = Dvar_GetInt("com_maxclients");
++        if ( fallback < 1 || fallback > 32 )
++            fallback = 4;
++        Com_Printf(14, "CG_ParseServerinfo: invalid com_maxclients '%s' (serverinfo %u chars); using %d\n",
++                   v3, (unsigned int)strlen(info), fallback);
++        Com_Printf(14, "CG_ParseServerinfo: serverinfo: %s\n", info);
++        cgs->maxclients = fallback;
++    }
+     if ( (cgs->maxclients < 1 || cgs->maxclients > 32)
+         && !Assert_MyHandler(
+                     "C:\\projects_pc\\cod\\codsrc\\src\\cgame_mp\\cg_servercmds_mp.cpp",
