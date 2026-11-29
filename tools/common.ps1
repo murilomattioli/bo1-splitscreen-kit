@@ -53,8 +53,13 @@ function Get-SteamLibraries([string] $steamRoot) {
 }
 
 function Test-GameDir([string] $dir) {
-    return $dir -and (Test-Path -LiteralPath (Join-Path $dir 'BlackOps.exe')) -and
-        (Test-Path -LiteralPath (Join-Path $dir 'main')) -and (Test-Path -LiteralPath (Join-Path $dir 'zone'))
+    # [IO.Path]::Combine em vez de Join-Path: Join-Path dá erro quando o disco do caminho não existe
+    if (-not $dir) { return $false }
+    try {
+        return (Test-Path -LiteralPath ([IO.Path]::Combine($dir, 'BlackOps.exe'))) -and
+            (Test-Path -LiteralPath ([IO.Path]::Combine($dir, 'main'))) -and
+            (Test-Path -LiteralPath ([IO.Path]::Combine($dir, 'zone')))
+    } catch { return $false }
 }
 
 function Find-GameDir([string] $steamRoot) {
@@ -67,13 +72,15 @@ function Find-GameDir([string] $steamRoot) {
         }
     }
     foreach ($lib in $candidates) {
-        $acf = Join-Path $lib "steamapps\appmanifest_$Script:Bo1AppId.acf"
+        # bibliotecas antigas do Steam podem apontar para um disco que não existe mais neste PC: pula
+        if (-not (Test-Path -LiteralPath $lib)) { continue }
+        $acf = [IO.Path]::Combine($lib, "steamapps\appmanifest_$Script:Bo1AppId.acf")
         $name = 'Call of Duty Black Ops'
         if (Test-Path -LiteralPath $acf) {
             $m = [regex]::Match((Get-Content -Raw -LiteralPath $acf), '"installdir"\s+"([^"]+)"')
             if ($m.Success) { $name = $m.Groups[1].Value }
         }
-        $dir = Join-Path $lib "steamapps\common\$name"
+        $dir = [IO.Path]::Combine($lib, "steamapps\common\$name")
         if (Test-GameDir $dir) { return $dir }
     }
     return $null
