@@ -177,25 +177,36 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
 ## 🌍 Jogar online
 
 Cada jogador precisa do próprio PC com o kit instalado, e **todos precisam da mesma versão do kit**
-(compare o [`VERSION.txt`](VERSION.txt)).
+(compare o [`VERSION.txt`](VERSION.txt)). A conexão é pelo IP, pela internet ou por uma rede local virtual como o
+[Radmin VPN](https://www.radmin-vpn.com/). O **SERVER BROWSER** fica vazio nesta compilação: ele precisa de um servidor da
+comunidade, e nenhum está configurado.
 
-1. Quem hospeda escolhe **HOST MATCH** (multiplayer) ou **HOST MATCH - ZOMBIES**, com senha se quiser.
-2. Os outros abrem o **SERVER BROWSER** e entram.
+1. **Todos:** instalam o Radmin VPN e entram na mesma rede.
+2. **Quem hospeda:** abre **Black Ops Zumbis** → **ZOMBIES** → **Online** → **HOST MATCH - ZOMBIES** (ou **HOST MATCH**
+   no multiplayer), escolhe o mapa e inicia. Pode ignorar qualquer aviso de "directory".
+3. **Os outros:** abrem o mesmo jogo, ficam no menu principal, abrem o console com a tecla **abaixo do `Esc`** (à esquerda
+   do `1`; no teclado brasileiro, a das aspas `'`) e digitam o IP do Radmin de quem hospeda:
 
-Não precisa abrir portas no roteador: se a conexão direta falhar, o jogo passa por um servidor intermediário da comunidade.
+   ```text
+   connect 26.0.0.1:3074
+   ```
 
-**Não achou a partida?** Conecte direto por uma rede local virtual, como o [Radmin VPN](https://www.radmin-vpn.com/):
+   Troque `26.0.0.1` pelo IP que o Radmin mostra ao lado do nome de quem hospeda. Se a partida tiver senha, digite antes
+   `password <a senha>`.
 
-1. Todos instalam o Radmin VPN e entram na mesma rede.
-2. Quem hospeda inicia uma partida.
-3. Os outros abrem o console do jogo com a tecla **`` ` ``** / **`~`** (abaixo do `Esc`) e digitam o IP do Radmin de quem
-   hospeda:
+<details>
+<summary><b>🔌 Não consigo conectar</b></summary>
 
-```
-connect 26.0.0.1:3074
-```
+- Teste o Radmin no PC de quem vai entrar (troque o IP):
 
-Troque `26.0.0.1` pelo IP que o Radmin mostra ao lado do nome de quem hospeda.
+  ```powershell
+  ping 26.0.0.1
+  ```
+
+- No PC de quem hospeda, o Firewall do Windows precisa liberar o `openblops.exe` (o **Permitir** da primeira vez que o jogo
+  abriu). Use o mesmo jogo dos dois lados: zumbis com zumbis, multiplayer com multiplayer.
+
+</details>
 
 **Mesma conta do Steam em dois PCs:** o Steam deixa só um computador por vez abrir jogos de uma conta. No segundo PC, abra
 pelo **Menu Iniciar → Black Ops (OpenBLOPS)**, que inicia o jogo direto, sem passar pelo Steam.
@@ -236,7 +247,10 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoSteam -Yes
 
 **Recompilar os executáveis**
 
-`bin\` tem os executáveis compilados; o [`VERSION.txt`](VERSION.txt) mostra o commit de origem e o SHA-256 de cada um.
+`bin\` tem os executáveis compilados; o [`VERSION.txt`](VERSION.txt) mostra o commit de origem, os patches do kit e o
+SHA-256 de cada um. A pasta [`patches\`](patches) tem as correções do kit sobre o projeto original (hoje: entrar numa
+partida de zumbis não trava mais quando as informações do host vêm sem um `com_maxclients` válido); o
+`build-from-source.ps1` aplica todas, em ordem.
 Para recompilar, você precisa do [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/pt-br/downloads/) com
 a carga de trabalho de C++, e do git:
 

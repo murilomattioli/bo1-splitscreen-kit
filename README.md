@@ -174,24 +174,36 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
 ## 🌍 Online play
 
 Each player needs their own PC with the kit installed, and **everyone must use the same kit version**
-(compare [`VERSION.txt`](VERSION.txt)).
+(compare [`VERSION.txt`](VERSION.txt)). Players connect by IP, over the internet or a virtual LAN such as
+[Radmin VPN](https://www.radmin-vpn.com/). The **SERVER BROWSER** stays empty in this build: it needs a community
+directory server, and none is configured.
 
-1. The host selects **HOST MATCH** (multiplayer) or **HOST MATCH - ZOMBIES**, optionally with a password.
-2. The others open **SERVER BROWSER** and join.
+1. **All players:** install Radmin VPN and join the same network.
+2. **Host:** open **Black Ops Zumbis** → **ZOMBIES** → **Online** → **HOST MATCH - ZOMBIES** (or **HOST MATCH** in
+   multiplayer), pick a map and start. Ignore any "directory" message.
+3. **Everyone else:** open the same game, stay in the main menu, open the console with the key **below `Esc`** (left of
+   `1`) and enter the host's Radmin IP:
 
-No port forwarding is needed: if a direct connection fails, the game falls back to a community relay.
+   ```text
+   connect 26.0.0.1:3074
+   ```
 
-**Can't find the match?** Connect directly over a virtual LAN such as [Radmin VPN](https://www.radmin-vpn.com/):
+   Replace `26.0.0.1` with the IP Radmin shows next to the host's name. If the match has a password, enter
+   `password <the password>` first.
 
-1. All players install Radmin VPN and join the same network.
-2. The host starts a match.
-3. The others open the in-game console with the **`` ` ``** / **`~`** key (below `Esc`) and enter the host's Radmin IP:
+<details>
+<summary><b>🔌 I can't connect</b></summary>
 
-```
-connect 26.0.0.1:3074
-```
+- Check the Radmin link from the joining PC (replace the IP):
 
-Replace `26.0.0.1` with the IP Radmin shows next to the host's name.
+  ```powershell
+  ping 26.0.0.1
+  ```
+
+- On the host, Windows Firewall must allow `openblops.exe` (the **Allow** prompt on the first launch). Use the same
+  game on both sides: zombies with zombies, multiplayer with multiplayer.
+
+</details>
 
 **Same Steam account on two PCs:** Steam lets only one computer at a time launch games from an account. On the second PC,
 launch from **Start menu → Black Ops (OpenBLOPS)**, which starts the game directly instead of through Steam.
@@ -232,7 +244,9 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoSteam -Yes
 
 **Rebuilding the binaries**
 
-`bin\` contains the compiled executables; [`VERSION.txt`](VERSION.txt) lists the upstream commit and the SHA-256 of each.
+`bin\` contains the compiled executables; [`VERSION.txt`](VERSION.txt) lists the upstream commit, the kit's patches and the
+SHA-256 of each. [`patches\`](patches) holds the kit's fixes on top of upstream (currently: joining a Zombies match no
+longer crashes when the host's server info has no valid `com_maxclients`); `build-from-source.ps1` applies them in order.
 Rebuilding requires [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/downloads/) with the C++ workload,
 and git:
 
