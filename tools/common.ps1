@@ -1,0 +1,118 @@
+﻿# Funções comuns ao instalador e ao desinstalador.
+$ErrorActionPreference = 'Stop'
+
+$Script:Bo1AppId = 42700
+$Script:ShortcutNames = @{
+    sp = 'Black Ops Zumbis (OpenBLOPS)'
+    mp = 'Black Ops Multiplayer (OpenBLOPS)'
+}
+
+function Write-Step([string] $text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
+function Write-Ok([string] $text) { Write-Host "    $text" -ForegroundColor Green }
+function Write-Info([string] $text) { Write-Host "    $text" }
+function Write-Warn2([string] $text) { Write-Host "    AVISO: $text" -ForegroundColor Yellow }
+
+function Import-Kit {
+    if (-not ('Bo1Kit.Steam' -as [type])) {
+        $src = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'Kit.cs')
+        Add-Type -TypeDefinition $src -ReferencedAssemblies System.Drawing
+    }
+}
+
+function Get-SteamRoot {
+    $key = Get-ItemProperty -Path 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue
+    if ($key -and $key.SteamPath -and (Test-Path -LiteralPath $key.SteamPath)) {
+        return (Resolve-Path -LiteralPath $key.SteamPath).Path
+    }
+    foreach ($p in "${env:ProgramFiles(x86)}\Steam", "$env:ProgramFiles\Steam") {
+        if (Test-Path -LiteralPath (Join-Path $p 'steam.exe')) { return $p }
+    }
+    return $null
+}
+
+function Get-SteamLibraries([string] $steamRoot) {
+    $libs = New-Object System.Collections.Generic.List[string]
+    if ($steamRoot) { $libs.Add($steamRoot) }
+    $vdf = Join-Path $steamRoot 'steamapps\libraryfolders.vdf'
+    if ($steamRoot -and (Test-Path -LiteralPath $vdf)) {
+        foreach ($m in [regex]::Matches((Get-Content -Raw -LiteralPath $vdf), '"path"\s+"([^"]+)"')) {
+            $p = $m.Groups[1].Value -replace '\\\\', '\'
+            if (-not $libs.Contains($p)) { $libs.Add($p) }
+        }
+    }
+    return $libs
+}
+
+function Test-GameDir([string] $dir) {
+    return $dir -and (Test-Path -LiteralPath (Join-Path $dir 'BlackOps.exe')) -and
+        (Test-Path -LiteralPath (Join-Path $dir 'main')) -and (Test-Path -LiteralPath (Join-Path $dir 'zone'))
+}
+
+function Find-GameDir([string] $steamRoot) {
+    foreach ($lib in (Get-SteamLibraries $steamRoot)) {
+        $acf = Join-Path $lib "steamapps\appmanifest_$Script:Bo1AppId.acf"
+        $name = 'Call of Duty Black Ops'
+        if (Test-Path -LiteralPath $acf) {
+            $m = [regex]::Match((Get-Content -Raw -LiteralPath $acf), '"installdir"\s+"([^"]+)"')
+            if ($m.Success) { $name = $m.Groups[1].Value }
+        }
+        $dir = Join-Path $lib "steamapps\common\$name"
+        if (Test-GameDir $dir) { return $dir }
+    }
+    return $null
+}
+
+function Get-SteamAccounts([string] $steamRoot) {
+    # Contas deste PC que têm o Black Ops; se nenhuma tiver, a última conta usada.
+    $userdata = Join-Path $steamRoot 'userdata'
+    if (-not (Test-Path -LiteralPath $userdata)) { return @() }
+    $withGame = @()
+    foreach ($d in Get-ChildItem -LiteralPath $userdata -Directory | Where-Object { $_.Name -match '^\d+$' -and $_.Name -ne '0' }) {
+        $cfg = Join-Path $d.FullName 'config\localconfig.vdf'
+        if ((Test-Path -LiteralPath $cfg) -and (Select-String -LiteralPath $cfg -Pattern "`"$Script:Bo1AppId`"" -SimpleMatch -Quiet)) {
+            $withGame += $d.Name
+        }
+    }
+    if ($withGame.Count) { return $withGame }
+    $login = Join-Path $steamRoot 'config\loginusers.vdf'
+    if (Test-Path -LiteralPath $login) {
+        $text = Get-Content -Raw -LiteralPath $login
+        foreach ($m in [regex]::Matches($text, '"(\d{17})"\s*\{([^}]*)\}')) {
+            if ($m.Groups[2].Value -match '"MostRecent"\s+"1"') {
+                return @([string]([uint64]$m.Groups[1].Value - 76561197960265728))
+            }
+        }
+    }
+    return @()
+}
+
+function Test-SteamRunning { return [bool](Get-Process -Name steam -ErrorAction SilentlyContinue) }
+
+function Stop-SteamClient([string] $steamRoot, [switch] $Yes) {
+    if (-not (Test-SteamRunning)) { return $false }
+    if (-not $Yes) {
+        $a = Read-Host '    O Steam precisa fechar por alguns segundos para salvar os atalhos. Fechar agora? (S/n)'
+        if ($a -and $a -notmatch '^[sSyY]') { throw 'Cancelado: feche o Steam e rode de novo, ou use -NoSteam.' }
+    }
+    Start-Process -FilePath (Join-Path $steamRoot 'steam.exe') -ArgumentList '-shutdown'
+    for ($i = 0; $i -lt 60 -and (Test-SteamRunning); $i++) { Start-Sleep -Seconds 1 }
+    if (Test-SteamRunning) { throw 'O Steam não fechou. Feche pelo menu Steam > Sair e rode de novo.' }
+    return $true
+}
+
+function Remove-Junction([string] $path) {
+    # Apaga só o link, nunca o conteúdo da pasta do jogo.
+    $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+    if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        [IO.Directory]::Delete($path, $false)
+        return $true
+    }
+    return $false
+}
+
+function Remove-GridFiles([string] $grid, [uint32] $appid) {
+    foreach ($suffix in 'p.jpg', '.jpg', '_hero.jpg', '_logo.png', '_icon.ico', '_icon.png', '.json') {
+        $f = Join-Path $grid "$appid$suffix"
+        if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force }
+    }
+}
