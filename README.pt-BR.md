@@ -4,21 +4,16 @@
 
 **Tela dividida local no Call of Duty: Black Ops para PC: dois jogadores, dois controles, uma tela.**
 
+<img src="docs/img/steam-page.jpg" alt="O jogo na biblioteca do Steam, com a logo do Black Ops e o selo SPLIT-SCREEN" width="100%">
+
 A versão de Xbox 360 do Black Ops tinha tela dividida; a de PC nunca teve. Este kit instala o
 [OpenBLOPS-NX](https://github.com/HDErick/OpenBLOPS-NX), uma reconstrução do Black Ops feita pela comunidade que roda nativo
-no Windows e tem tela dividida local, em cima da cópia que você já tem no Steam.
-
-Um único instalador deixa o jogo em tela cheia na resolução e na taxa de atualização do seu monitor, adiciona o jogo à sua
-biblioteca do Steam com ícone e arte próprios e cria atalhos na Área de Trabalho e no Menu Iniciar.
-
-```mermaid
-flowchart LR
-    A["📦 Baixar"] --> B["📂 Extrair"] --> C["⚙️ Rodar o install"] --> D["🎮 Ligar 2 controles"] --> E["🧟 Jogar"]
-```
+no Windows e tem tela dividida local, em cima da cópia que você já tem no Steam. Um único instalador deixa o jogo em tela
+cheia na resolução e na taxa de atualização do seu monitor, adiciona o jogo à biblioteca do Steam e cria os atalhos.
 
 **Conteúdo:** [Requisitos](#-requisitos) ·
-[Instalação](#-1-baixar) ·
-[Tela dividida](#-6-iniciar-a-tela-dividida) ·
+[Instalação](#-instalação) ·
+[Jogar em tela dividida](#-jogar-em-tela-dividida) ·
 [Solução de problemas](#-solução-de-problemas) ·
 [Jogar online](#-jogar-online) ·
 [Avançado](#-avançado)
@@ -27,58 +22,53 @@ flowchart LR
 
 ## ✅ Requisitos
 
-1. 💻 **Windows 10 ou 11.**
-2. 🕹️ [**Call of Duty: Black Ops**](https://store.steampowered.com/app/42700/?l=brazilian) instalado pelo
-   [**Steam**](https://store.steampowered.com/about/?l=brazilian). Os pacotes de mapas de zumbis (DLC) funcionam, se você tiver.
-3. 🎮 **Dois controles.** Controles de Xbox funcionam direto:
-   [como ligar um no PC](https://support.xbox.com/pt-BR/help/hardware-network/controller/connect-xbox-wireless-controller-to-pc).
+- 💻 Windows 10 ou 11.
+- 🕹️ [Call of Duty: Black Ops](https://store.steampowered.com/app/42700/?l=brazilian) instalado pelo
+  [Steam](https://store.steampowered.com/about/?l=brazilian). Os pacotes de mapas de zumbis (DLC) funcionam, se você tiver.
+- 🎮 Dois controles. Controles de Xbox funcionam direto
+  ([como ligar um](https://support.xbox.com/pt-BR/help/hardware-network/controller/connect-xbox-wireless-controller-to-pc)).
 
 ---
 
-## 📦 1. Baixar
+## 📥 Instalação
 
-[**Baixar o kit (ZIP)**](https://github.com/murilomattioli/bo1-splitscreen-kit/archive/refs/heads/main.zip),
-ou use o botão verde **Code** no topo desta página → **Download ZIP**.
+### 1. Baixar e extrair
 
-## 📂 2. Extrair
+[![Baixar ZIP](https://img.shields.io/badge/Baixar-ZIP-2ea44f?style=for-the-badge&logo=github)](https://github.com/murilomattioli/bo1-splitscreen-kit/archive/refs/heads/main.zip)
 
-1. Abra a pasta **Downloads**.
-2. Clique com o botão direito no arquivo ZIP → **Extrair Tudo** → **Extrair**.
-3. A pasta extraída abre.
+Clique com o botão direito no ZIP → **Extrair Tudo** ([ajuda](https://support.microsoft.com/pt-br/windows/zip-and-unzip-files-8d28fa72-f2f9-712f-67df-f80cf89fd4e5)).
 
-Guia da Microsoft, se precisar: [Compactar e descompactar arquivos](https://support.microsoft.com/pt-br/windows/zip-and-unzip-files-8d28fa72-f2f9-712f-67df-f80cf89fd4e5).
+### 2. Rodar o instalador
 
-## ⚙️ 3. Rodar o instalador
+Clique duas vezes em **`install`** na pasta extraída. Se o Steam estiver aberto, o instalador pede para fechá-lo por um
+instante: digite **`S`** e aperte **`Enter`**. Quando aparecer **Pronto**, aperte qualquer tecla.
 
-1. Clique duas vezes em **`install`** (o arquivo com ícone de engrenagem).
-2. Se o Windows mostrar *"O Windows protegeu o computador"*, clique em **Mais informações** → **Executar assim mesmo**.
-   O Windows mostra esse aviso para arquivos baixados da internet que não têm assinatura de uma empresa conhecida.
-3. Uma janela de console abre e mostra cada etapa.
-4. Se o Steam estiver aberto, o instalador pede para fechá-lo para salvar os atalhos da biblioteca. Aperte **`S`** e depois
-   **`Enter`**. O Steam abre de novo sozinho.
-5. Quando aparecer **"Pronto"** em verde, aperte qualquer tecla para fechar a janela.
+<img src="docs/img/installer.png" alt="A janela do instalador depois de uma instalação concluída" width="760">
 
-## 🎮 4. Ligar os controles
+> Se o Windows mostrar *"O Windows protegeu o computador"*, clique em **Mais informações** → **Executar assim mesmo**.
 
-Ligue **os dois controles**. O primeiro é o **jogador 1**, o segundo é o **jogador 2**.
+### 3. Abrir o jogo
 
-## ▶️ 5. Abrir o jogo
+Use os atalhos novos na Área de Trabalho ou no Menu Iniciar, ou ache o jogo na biblioteca do Steam:
 
-1. Na **Área de Trabalho**, abra **Black Ops Zumbis** 🧟 (campanha e zumbis) ou **Black Ops Multiplayer** 🔫.
-   O ícone é a caveira do Black Ops com um pequeno selo vermelho.
-2. Na primeira vez, o Firewall do Windows pergunta se o jogo pode usar a rede. Clique em **Permitir**
-   (necessário para jogar online; a tela dividida local funciona de qualquer jeito).
+<img src="docs/img/shortcuts.png" alt="Atalhos Black Ops Multiplayer e Black Ops Zumbis" height="120"> &nbsp;
+<img src="docs/img/steam-library.png" alt="Os dois jogos na biblioteca do Steam" width="420">
 
-Os dois jogos também aparecem na sua **biblioteca do Steam**, com arte própria.
+Na primeira vez, o Firewall do Windows pergunta sobre o acesso à rede. Clique em **Permitir** (necessário para jogar online).
 
-## 👥 6. Iniciar a tela dividida
+<img src="docs/img/firewall.png" alt="Pedido do Firewall do Windows para o openblops.exe" width="320">
 
-1. No menu do jogo, escolha **SPLIT SCREEN**.
-2. Escolha um mapa.
-3. A tela se divide em duas, uma metade para cada jogador.
+---
 
-> A tela dividida funciona nos mapas de **zumbis** e de **multiplayer**, não na campanha.
-> No OpenBLOPS-NX ela é marcada como experimental.
+## 🧟 Jogar em tela dividida
+
+1. Ligue **dois controles**: o primeiro é o jogador 1, o segundo é o jogador 2.
+2. Abra **Black Ops Zumbis** → **ZOMBIES** → **SPLIT SCREEN** e escolha um mapa.
+
+<img src="docs/img/zombies-menu.jpg" alt="Menu de zumbis com a opção SPLIT SCREEN destacada" width="480">
+
+> A tela dividida funciona nos mapas de **zumbis** e de **multiplayer**, não na campanha, e é marcada como experimental no
+> OpenBLOPS-NX.
 
 ---
 
@@ -188,7 +178,7 @@ pelo **Menu Iniciar → Black Ops (OpenBLOPS)**, que inicia o jogo direto, sem p
   `main` e `zone` são links para a pasta do jogo, que nunca é copiada nem alterada.
 - Tela cheia na resolução e na taxa de atualização do monitor principal, com o limite de FPS igual à taxa de atualização.
 - Gera o ícone e a logo de tela dividida na hora da instalação, a partir do ícone do `BlackOps.exe` e da arte que o Steam já
-  guarda do jogo. Nenhuma arte do jogo fica neste repositório.
+  guarda do jogo. Nenhum arquivo do jogo fica neste repositório; `docs/img` só tem as capturas usadas aqui.
 - Adiciona os dois executáveis ao Steam como jogos fora da Steam (capa, banner, logo, ícone) e antes faz backup do
   `shortcuts.vdf` em `backup\`. O Steam é fechado e reaberto para isso.
 - Os atalhos do Menu Iniciar abrem direto; os da Área de Trabalho abrem pelo Steam (para o Steam Input).
