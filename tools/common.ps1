@@ -58,7 +58,15 @@ function Test-GameDir([string] $dir) {
 }
 
 function Find-GameDir([string] $steamRoot) {
-    foreach ($lib in (Get-SteamLibraries $steamRoot)) {
+    # 1) bibliotecas que o Steam deste PC conhece; 2) pastas comuns em todos os discos
+    $candidates = New-Object System.Collections.Generic.List[string]
+    if ($steamRoot) { foreach ($l in (Get-SteamLibraries $steamRoot)) { $candidates.Add($l) } }
+    foreach ($drive in [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady }) {
+        foreach ($sub in 'SteamLibrary', 'Steam', 'Games\Steam', 'Jogos\Steam', 'Program Files (x86)\Steam', 'Program Files\Steam') {
+            $candidates.Add((Join-Path $drive.RootDirectory.FullName $sub))
+        }
+    }
+    foreach ($lib in $candidates) {
         $acf = Join-Path $lib "steamapps\appmanifest_$Script:Bo1AppId.acf"
         $name = 'Call of Duty Black Ops'
         if (Test-Path -LiteralPath $acf) {
@@ -69,6 +77,23 @@ function Find-GameDir([string] $steamRoot) {
         if (Test-GameDir $dir) { return $dir }
     }
     return $null
+}
+
+function Select-GameDir {
+    # Janela para a pessoa escolher a pasta do jogo. Aceita a própria pasta ou uma pasta acima dela
+    # (ex.: ...\steamapps\common). Devolve $null se cancelar.
+    Add-Type -AssemblyName System.Windows.Forms
+    $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+    $dialog.Description = 'Escolha a pasta "Call of Duty Black Ops" (a que tem BlackOps.exe)'
+    $dialog.ShowNewFolderButton = $false
+    for (;;) {
+        if ($dialog.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return $null }
+        $picked = $dialog.SelectedPath
+        foreach ($dir in $picked, (Join-Path $picked 'Call of Duty Black Ops'), (Join-Path $picked 'steamapps\common\Call of Duty Black Ops')) {
+            if (Test-GameDir $dir) { return $dir }
+        }
+        [System.Windows.Forms.MessageBox]::Show("Essa pasta não tem o Black Ops (BlackOps.exe, main e zone):`n$picked", 'Black Ops Split-Screen Kit') | Out-Null
+    }
 }
 
 function Get-SteamAccounts([string] $steamRoot) {

@@ -3,7 +3,8 @@
   Instala o OpenBLOPS (Black Ops 1 nativo, com split-screen) usando os arquivos do seu Black Ops de PC.
 
 .DESCRIPTION
-  1. Acha o Black Ops instalado pelo Steam (ou use -GameDir).
+  1. Acha o Black Ops em qualquer disco (bibliotecas do Steam deste PC). Se não achar, abre uma janela para escolher
+     a pasta do jogo. Também dá para indicar com -GameDir.
   2. Copia os executáveis do kit para -InstallDir e liga as pastas main/zone do jogo (sem copiar nem alterar o jogo).
   3. Usa a resolução e os Hz atuais do monitor principal (tela cheia, FPS = Hz).
   4. Gera ícone e logo com selo de split-screen a partir dos arquivos do próprio jogo.
@@ -12,7 +13,7 @@
 
 .EXAMPLE
   .\install.ps1
-  .\install.ps1 -GameDir "D:\Jogos\Call of Duty Black Ops" -NoSteam
+  .\install.ps1 -GameDir "<pasta do jogo>\Call of Duty Black Ops" -NoSteam
 #>
 param(
     [string] $GameDir,
@@ -37,9 +38,15 @@ Write-Host ($version.Trim() -split "`n")[0]
 # --- 1. Jogo -------------------------------------------------------------------------------
 Write-Step 'Procurando o Black Ops'
 $steamRoot = Get-SteamRoot
-if (-not $GameDir) { $GameDir = Find-GameDir $steamRoot }
-if (-not (Test-GameDir $GameDir)) {
-    throw "Não achei o Black Ops de PC. Instale pelo Steam ou rode com -GameDir `"C:\caminho\Call of Duty Black Ops`"."
+if ($GameDir) {
+    if (-not (Test-GameDir $GameDir)) { throw "A pasta indicada em -GameDir não tem o Black Ops (BlackOps.exe, main e zone): $GameDir" }
+} else {
+    $GameDir = Find-GameDir $steamRoot
+    if (-not $GameDir) {
+        Write-Info 'Não achei o jogo automaticamente. Escolha a pasta "Call of Duty Black Ops" na janela que abriu.'
+        $GameDir = Select-GameDir
+        if (-not $GameDir) { throw 'Instalação cancelada: nenhuma pasta do Black Ops foi escolhida.' }
+    }
 }
 $GameDir = (Resolve-Path -LiteralPath $GameDir).Path
 $zones = @(Get-ChildItem -LiteralPath (Join-Path $GameDir 'zone') -Recurse -Filter 'zombie_*.ff' | Where-Object { $_.Name -notmatch '_patch' })
