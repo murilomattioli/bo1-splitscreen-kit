@@ -12,6 +12,29 @@ function Write-Ok([string] $text) { Write-Host "    $text" -ForegroundColor Gree
 function Write-Info([string] $text) { Write-Host "    $text" }
 function Write-Warn2([string] $text) { Write-Host "    AVISO: $text" -ForegroundColor Yellow }
 
+function Assert-NoSmartAppControl {
+    # O Controle Inteligente de Aplicativos do Windows 11 bloqueia programas sem assinatura digital (o jogo) e deixa o
+    # PowerShell em modo restrito (o instalador). Não há exceção por programa: só desligando. Este código evita
+    # chamadas .NET porque também precisa rodar no modo restrito.
+    $policy = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' -ErrorAction SilentlyContinue
+    $state = if ($policy) { $policy.VerifiedAndReputablePolicyState } else { $null }   # 0 desligado, 1 ligado, 2 avaliação
+    $restricted = $ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage'
+    if ($state -ne 1 -and -not $restricted) { return }
+
+    Write-Host ''
+    Write-Host '==> O Controle Inteligente de Aplicativos do Windows está ligado' -ForegroundColor Yellow
+    Write-Host '    Ele bloqueia programas sem assinatura digital, como este instalador e o jogo.'
+    Write-Host '    O Windows não permite exceção para um programa só; para jogar, ele precisa ficar desligado.'
+    Write-Host '    O antivírus do Windows (Defender) continua ligado.'
+    Write-Host ''
+    Write-Host '    1. Na tela que vai abrir, escolha "Desativado" e confirme se o Windows perguntar.'
+    Write-Host '    2. Rode o install de novo.'
+    Write-Host ''
+    Read-Host '    Aperte Enter para abrir a tela do Controle Inteligente de Aplicativos' | Out-Null
+    Start-Process 'windowsdefender://smartapp'
+    exit 1
+}
+
 function Format-DisplayPath([string] $path) {
     # Mostra caminhos sem o nome de usuário (ex.: %LOCALAPPDATA%\OpenBLOPS-BO1).
     foreach ($v in 'LOCALAPPDATA', 'APPDATA', 'USERPROFILE') {

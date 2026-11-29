@@ -26,6 +26,7 @@ param(
 )
 
 . (Join-Path $PSScriptRoot 'tools\common.ps1')
+Assert-NoSmartAppControl
 Import-Kit
 Add-Type -AssemblyName System.Windows.Forms
 
