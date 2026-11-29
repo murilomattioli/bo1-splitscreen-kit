@@ -22,11 +22,25 @@ param(
     [switch] $Yes,              # não pergunta antes de fechar o Steam
     [string] $Resolution,       # ex.: 1920x1080 (padrão: a do monitor principal)
     [int]    $Refresh,          # ex.: 165 (padrão: o do monitor principal)
-    [string] $TestSteamUserdata # só para testes: pasta userdata alternativa; não fecha o Steam
+    [string] $TestSteamUserdata, # só para testes: pasta userdata alternativa; não fecha o Steam
+    [switch] $Update            # usado pelo iniciador: só troca os arquivos do kit (sem Steam e sem atalhos)
 )
 
 . (Join-Path $PSScriptRoot 'tools\common.ps1')
 Assert-NoSmartAppControl
+
+$kitFiles = @('bin\OpenBLOPS.exe', 'bin\OpenBLOPS-MP.exe', 'bin\steam_api.dll', 'bin\LICENSE-OpenBLOPS-GPL3.txt', 'VERSION.txt')
+if ($Update) {
+    # Atualização feita pelo iniciador (launch.ps1): troca executáveis, VERSION e o próprio iniciador. O jogo, o Steam,
+    # os atalhos e as configurações ficam como estão. Falha (por exemplo, jogo aberto) devolve código 1.
+    if (-not (Test-Path -LiteralPath (Join-Path $InstallDir 'launch-args.txt'))) { Write-Warn2 'instalação antiga sem iniciador; rode o install completo'; exit 1 }
+    foreach ($f in $kitFiles) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $f) -Destination $InstallDir -Force }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'tools\launch.ps1') -Destination (Join-Path $InstallDir 'launch.ps1') -Force
+    Get-ChildItem -LiteralPath $InstallDir -File | Unblock-File
+    Write-Ok ("atualizado: " + (Get-Content -LiteralPath (Join-Path $InstallDir 'VERSION.txt') | Select-Object -First 1))
+    exit 0
+}
+
 Import-Kit
 Add-Type -AssemblyName System.Windows.Forms
 
@@ -34,7 +48,7 @@ $kit = $PSScriptRoot
 $version = Get-Content -Raw -LiteralPath (Join-Path $kit 'VERSION.txt')
 
 Write-Host "Black Ops 1 Split-Screen Kit" -ForegroundColor White
-Write-Host ($version.Trim() -split "`n")[0]
+Write-Host (($version.Trim() -split "`n")[0..1] -join ' · ')
 
 # --- 1. Jogo -------------------------------------------------------------------------------
 Write-Step 'Procurando o Black Ops'
@@ -57,10 +71,8 @@ Write-Info "Mapas de zumbis encontrados: $($zones.Count)"
 # --- 2. Arquivos ---------------------------------------------------------------------------
 Write-Step "Instalando em $(Format-DisplayPath $InstallDir)"
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-foreach ($f in 'OpenBLOPS.exe', 'OpenBLOPS-MP.exe', 'steam_api.dll', 'LICENSE-OpenBLOPS-GPL3.txt') {
-    Copy-Item -LiteralPath (Join-Path $kit "bin\$f") -Destination $InstallDir -Force
-}
-Copy-Item -LiteralPath (Join-Path $kit 'VERSION.txt') -Destination $InstallDir -Force
+foreach ($f in $kitFiles) { Copy-Item -LiteralPath (Join-Path $kit $f) -Destination $InstallDir -Force }
+Copy-Item -LiteralPath (Join-Path $kit 'tools\launch.ps1') -Destination (Join-Path $InstallDir 'launch.ps1') -Force
 foreach ($f in 'binkw32.dll', 'localization.txt') {
     $src = Join-Path $GameDir $f
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $InstallDir -Force }
@@ -83,6 +95,7 @@ $mode = [Bo1Kit.Monitor]::CurrentMode([System.Windows.Forms.Screen]::PrimaryScre
 if (-not $Resolution) { $Resolution = "$($mode[0])x$($mode[1])" }
 if (-not $Refresh) { $Refresh = $mode[2] }
 $launch = "+set r_fullscreen 1 +set r_mode $Resolution +set r_displayRefresh `"$Refresh Hz`" +set com_maxfps $Refresh +set r_monitor 0 +set vid_xpos 0 +set vid_ypos 0"
+Set-Content -LiteralPath (Join-Path $InstallDir 'launch-args.txt') -Value $launch -Encoding ASCII
 Write-Ok "Tela cheia $Resolution a $Refresh Hz, FPS limitado a $Refresh"
 
 # --- 4. Arte -------------------------------------------------------------------------------
@@ -139,20 +152,28 @@ if (-not $capsule -or -not $hero) { Write-Warn2 'algumas capas do Steam não for
 # --- 5. Atalhos ----------------------------------------------------------------------------
 Write-Step 'Atalhos'
 $shell = New-Object -ComObject WScript.Shell
-$startDir = Join-Path ([Environment]::GetFolderPath('Programs')) 'Black Ops (OpenBLOPS)'
+# Em teste (-TestSteamUserdata), os atalhos vão para uma pasta de teste e não substituem os reais.
+$shortcutRoot = if ($TestSteamUserdata) { Join-Path $TestSteamUserdata '_atalhos' } else { $null }
+$startDir = if ($shortcutRoot) { Join-Path $shortcutRoot 'MenuIniciar' } else { Join-Path ([Environment]::GetFolderPath('Programs')) 'Black Ops (OpenBLOPS)' }
 New-Item -ItemType Directory -Force -Path $startDir | Out-Null
 $games = @(
     @{ key = 'sp'; exe = 'OpenBLOPS.exe';    short = 'Black Ops Zumbis' },
     @{ key = 'mp'; exe = 'OpenBLOPS-MP.exe'; short = 'Black Ops Multiplayer' }
 )
-foreach ($g in $games) {
-    $lnk = $shell.CreateShortcut((Join-Path $startDir "$($g.short).lnk"))
-    $lnk.TargetPath = Join-Path $InstallDir $g.exe
-    $lnk.Arguments = $launch
+# Todos os atalhos abrem o iniciador (launch.ps1), que verifica atualizações e então abre o jogo.
+$psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$launcher = Join-Path $InstallDir 'launch.ps1'
+function Get-LauncherArgs([string] $key) { "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$launcher`" -Game $key" }
+function New-LauncherShortcut([string] $path, [string] $key) {
+    $lnk = $shell.CreateShortcut($path)
+    $lnk.TargetPath = $psExe
+    $lnk.Arguments = Get-LauncherArgs $key
     $lnk.WorkingDirectory = $InstallDir
     $lnk.IconLocation = "$iconPath,0"
+    $lnk.WindowStyle = 7   # minimizado: evita piscar a janela do PowerShell
     $lnk.Save()
 }
+foreach ($g in $games) { New-LauncherShortcut (Join-Path $startDir "$($g.short).lnk") $g.key }
 Write-Ok "Menu Iniciar > Black Ops (OpenBLOPS): abrem direto, sem Steam"
 
 # --- 6. Steam ------------------------------------------------------------------------------
@@ -160,7 +181,7 @@ $runIds = @{}
 if (-not $NoSteam -and ($steamRoot -or $TestSteamUserdata)) {
     Write-Step 'Adicionando ao Steam'
     if ($TestSteamUserdata) {
-        $accounts = @(Get-ChildItem -LiteralPath $TestSteamUserdata -Directory | ForEach-Object Name)
+        $accounts = @(Get-ChildItem -LiteralPath $TestSteamUserdata -Directory | Where-Object { $_.Name -match '^\d+$' } | ForEach-Object Name)
         $userdata = $TestSteamUserdata; $wasRunning = $false
     } else {
         $accounts = @(Get-SteamAccounts $steamRoot)
@@ -182,7 +203,7 @@ if (-not $NoSteam -and ($steamRoot -or $TestSteamUserdata)) {
             $name = $Script:ShortcutNames[$g.key]
             # appid antigo (outra pasta de instalação) para limpar a arte órfã
             $old = $root.Children | Where-Object { $_.Get('AppName') -and $_.Get('AppName').Text -eq $name } | ForEach-Object { $_.Get('appid').Int }
-            $appid = [Bo1Kit.Steam]::Upsert($root, $name, (Join-Path $InstallDir $g.exe), $InstallDir, $iconPath, $launch)
+            $appid = [Bo1Kit.Steam]::Upsert($root, $name, $psExe, $InstallDir, $iconPath, (Get-LauncherArgs $g.key))
             foreach ($o in @($old)) { if ($o -and $o -ne $appid) { Remove-GridFiles $grid $o } }
             if ($capsule) { Copy-Item -LiteralPath $capsule -Destination (Join-Path $grid "${appid}p.jpg") -Force }
             if ($header)  { Copy-Item -LiteralPath $header  -Destination (Join-Path $grid "$appid.jpg") -Force }
@@ -199,7 +220,8 @@ if (-not $NoSteam -and ($steamRoot -or $TestSteamUserdata)) {
     if ($wasRunning) { Start-SteamClient $steamRoot; Write-Info 'Steam aberto de novo' }
 }
 
-$desktop = [Environment]::GetFolderPath('Desktop')
+$desktop = if ($shortcutRoot) { Join-Path $shortcutRoot 'AreaDeTrabalho' } else { [Environment]::GetFolderPath('Desktop') }
+New-Item -ItemType Directory -Force -Path $desktop | Out-Null
 foreach ($g in $games) {
     $url = Join-Path $desktop "$($g.short).url"
     $lnkPath = Join-Path $desktop "$($g.short).lnk"
@@ -208,9 +230,7 @@ foreach ($g in $games) {
         Set-Content -LiteralPath $url -Encoding ASCII -Value @('[InternetShortcut]', "URL=steam://rungameid/$($runIds[$g.key])", "IconFile=$iconPath", 'IconIndex=0')
     } else {
         if (Test-Path -LiteralPath $url) { Remove-Item -LiteralPath $url -Force }
-        $lnk = $shell.CreateShortcut($lnkPath)
-        $lnk.TargetPath = Join-Path $InstallDir $g.exe; $lnk.Arguments = $launch
-        $lnk.WorkingDirectory = $InstallDir; $lnk.IconLocation = "$iconPath,0"; $lnk.Save()
+        New-LauncherShortcut $lnkPath $g.key
     }
 }
 Write-Ok ('Área de Trabalho: ' + ($(if ($runIds.Count) { 'abrem pelo Steam (controles do Steam funcionam)' } else { 'abrem direto' })))

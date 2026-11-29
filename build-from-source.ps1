@@ -71,7 +71,11 @@ Copy-Item (Join-Path $src 'src\steam\redistributable_bin\steam_api.dll') (Join-P
 Copy-Item (Join-Path $src 'LICENSE') (Join-Path $PSScriptRoot 'bin\LICENSE-OpenBLOPS-GPL3.txt') -Force
 
 $hashes = Get-FileHash (Join-Path $PSScriptRoot 'bin\OpenBLOPS.exe'), (Join-Path $PSScriptRoot 'bin\OpenBLOPS-MP.exe') -Algorithm SHA256
-$v = @("OpenBLOPS-NX commit $Commit", "fonte: $repoUrl")
+# a linha "kit: vX.Y.Z" é a versão do kit que o iniciador compara com as releases; mantém a atual
+$kitLine = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSION.txt') -ErrorAction SilentlyContinue | Where-Object { $_ -match '^kit:' } | Select-Object -First 1
+$v = @()
+if ($kitLine) { $v += $kitLine }
+$v += @("OpenBLOPS-NX commit $Commit", "fonte: $repoUrl")
 if ($patches.Count) { $v += 'patches do kit: ' + (($patches | ForEach-Object Name) -join ', ') }
 $v += @("compilado: $(Get-Date -Format 'yyyy-MM-dd')", 'opções: Win32, Release, KISAK_DIRECT_CONNECT=ON, KISAK_EXPERIMENTAL_SPLITSCREEN=ON')
 $v += $hashes | ForEach-Object { "sha256 $($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
