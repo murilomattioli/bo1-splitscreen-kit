@@ -1,8 +1,8 @@
-kit: v1.2.1
+kit: v1.3.0
 OpenBLOPS-NX commit cab741042bb1b8f99434c548ff14bdbd67376512
 fonte: https://github.com/HDErick/OpenBLOPS-NX
-patches do kit: patches/0001-cgame-fallback-for-missing-com_maxclients.patch
-compilado: 2026-11-29
+patches do kit: patches/0001-cgame-fallback-for-missing-com_maxclients.patch, patches/0002-borderless-window-r_noBorder.patch
+compilado: 2026-11-30
 opções: Win32, Release, KISAK_DIRECT_CONNECT=ON, KISAK_EXPERIMENTAL_SPLITSCREEN=ON
-sha256 fdf872cf6f1a61ab66cdac60f5454af9b0f68df8a1b539ab2d514a49e606baab  OpenBLOPS.exe
-sha256 bfbceeb8b12a945bf4ad91580413312f29a96328e1cca517a7fd4ed68f58ded6  OpenBLOPS-MP.exe
+sha256 52cbf50d4adb976975a17f8ff9062cea3096695f792d7aff8f36e3d2931899bf  OpenBLOPS.exe
+sha256 03737b6e675af9c05b796e21c6d0008f015337f1adf8e8d8d06ef41429027c1f  OpenBLOPS-MP.exe

@@ -1,0 +1,35 @@
+diff --git a/src/gfx_d3d/r_dvars.cpp b/src/gfx_d3d/r_dvars.cpp
+index 1071c97..b4eae14 100644
+--- a/src/gfx_d3d/r_dvars.cpp
++++ b/src/gfx_d3d/r_dvars.cpp
+@@ -601,6 +601,8 @@ void __cdecl R_RegisterDvars()
+     vid_ypos = _Dvar_RegisterInt("vid_ypos", 22, -4096, 4096, 1u, "game window vertical position");
+     //r_fullscreen = _Dvar_RegisterBool("r_fullscreen", 1, 0x21u, "Display game full screen");
+     r_fullscreen = _Dvar_RegisterBool("r_fullscreen", 0, 0x21u, "Display game full screen");
++    // bo1-splitscreen-kit: borderless window (with r_fullscreen 0) so Alt+Tab does not lose the D3D device
++    _Dvar_RegisterBool("r_noBorder", 0, 0x21u, "Borderless window when not full screen");
+     r_gamma = _Dvar_RegisterFloat("r_gamma", 0.89999998, 0.5, 3.0, 1u, "Gamma value");
+     if ( r_reflectionProbeGenerate && r_reflectionProbeGenerate->current.enabled )
+         Dvar_SetFloat((dvar_s *)r_gamma, 0.89999998);
+diff --git a/src/gfx_d3d/r_init.cpp b/src/gfx_d3d/r_init.cpp
+index e2db9fb..8e6f518 100644
+--- a/src/gfx_d3d/r_init.cpp
++++ b/src/gfx_d3d/r_init.cpp
+@@ -623,6 +623,8 @@ void __cdecl R_ResizeWindow()
+     {
+         exStyle = 0;
+         style = 13107200;
++        if ( Dvar_GetBool("r_noBorder") )
++            style = 0x90000000; // bo1-splitscreen-kit: WS_POPUP | WS_VISIBLE
+     }
+     rc.left = 0;
+     rc.right = wndParms.displayWidth;
+@@ -1587,6 +1589,8 @@ char __cdecl R_CreateWindow(GfxWindowParms *wndParms)
+             wndParms->y);
+         exStyle = 0;
+         style = 281542656;
++        if ( Dvar_GetBool("r_noBorder") )
++            style = 0x90000000; // bo1-splitscreen-kit: WS_POPUP | WS_VISIBLE
+     }
+     rc.left = 0;
+     rc.right = wndParms->displayWidth;
