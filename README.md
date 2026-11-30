@@ -74,7 +74,9 @@ The first time, Windows Firewall asks about network access. Click **Allow** (nee
 
 The shortcuts open a small launcher first. When a new kit release is out, it asks whether to update: click
 **Update and play** and the game opens right after. Without internet the game just opens. Installs older than v1.2.0
-need to run `install` once more to get the launcher.
+need to run `install` once more to get the launcher. If an update changes the kit's games in Steam, the launcher offers
+**Update Steam** after you close the game: Steam closes and reopens in a few seconds, and the Desktop shortcuts are
+updated too.
 
 <img src="docs/img/update-en.png" alt="Update dialog: A new kit version is out, with Not now and Update and play buttons" width="420">
 
@@ -150,13 +152,16 @@ directory server, and none is configured.
 
    <img src="docs/img/notfound-en.png" alt="Join a match dialog showing in red: No match answered at this IP" width="420">
 
-   **Switching to another host:** close the game and open **Black Ops - Join a match** again, or use the console
-   command below without closing the game.
+4. **Switching host with the game open:** press **`F6`** at any time. The same panel opens over the game; pick or paste
+   the IP and click **Join**. The game connects without the console and without restarting. The normal **Black Ops
+   Zombies** shortcut opens the game straight away, so you can also open the game first and join with `F6` later.
+
+   <img src="docs/img/ingame-panel-en.png" alt="The Join a match panel open over the game main menu after pressing F6" width="640">
 
 > Tip: join at the start of round 1 so you spawn on round 2. Players who join mid-round spectate until the next round.
 
 <details>
-<summary><b>🔌 I can't connect (or want to switch host in-game)</b></summary>
+<summary><b>🔌 I can't connect</b></summary>
 
 - Check the Radmin link from the joining PC (replace the IP):
 
@@ -166,8 +171,9 @@ directory server, and none is configured.
 
 - On the host, Windows Firewall must allow `openblops.exe` (the **Allow** prompt on the first launch). Use the same
   game on both sides: zombies with zombies, multiplayer with multiplayer.
-- **Switching host without restarting:** if the game is already open, open the console with the key **below `Esc`**
-  (left of `1`) and run all three commands on one line (replace the IP):
+- **`F6` does nothing:** another program is using `F6`, or the game was not opened through a kit shortcut. As a
+  fallback, open the console with the key **below `Esc`** (left of `1`) and run all three commands on one line (replace
+  the IP):
 
   ```text
   set onlinegame 0; set systemlink 1; connect 26.0.0.1:3074
@@ -315,9 +321,13 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
   (capsule, hero, logo, icon) and backs up `shortcuts.vdf` to `backup\` first. Steam is closed and reopened for this.
 - All shortcuts start `launch.ps1`, which checks the latest GitHub release, offers the update (`install.ps1 -Update`
   swaps only the kit files, without touching Steam or the shortcuts), probes the host on `-Join`, starts the game and
-  waits for it. Start menu shortcuts launch directly; Desktop shortcuts launch through Steam (for Steam Input).
+  waits for it. While the game runs it listens for `F6` and writes the chosen host to `kit-command.txt`; the game
+  (patch `0003`) reads it every quarter second and runs only network commands (`connect`, `disconnect`, `reconnect`,
+  `password`, `set onlinegame`, `set systemlink`). Start menu shortcuts launch directly; Desktop shortcuts launch through Steam (for Steam Input).
 - Optional marker files in `%LOCALAPPDATA%\OpenBLOPS-BO1`: `noupdate` (disables update checks), `noreport` (disables
-  post-game prompts), `autoreport` (sends crash reports automatically), `nofeedback` (disables the feedback prompt).
+  post-game prompts), `autoreport` (sends crash reports automatically), `nofeedback` (disables the feedback prompt),
+  `nosteamrefresh` (never offers to update the Steam library). `setup\` keeps a copy of the installer so the launcher
+  can update the Steam entries (`install.ps1 -SteamRefresh`) without the ZIP.
   Update and launcher logs go to `update.log`, saved recent IPs to `hosts.txt`, and chosen language to `language.txt`.
 - Crash reports go through a small Cloudflare Worker ([`relay\`](relay)) that holds the GitHub key, so no key ships in
   the kit. It accepts only reports in the kit's format, up to 3 per hour per address.
@@ -343,7 +353,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoSteam -Yes
 
 `bin\` contains the compiled executables; [`VERSION.txt`](VERSION.txt) lists the upstream commit, the kit's patches and the
 SHA-256 of each. [`patches\`](patches) holds the kit's fixes on top of upstream (`0001-cgame-fallback-for-missing-com_maxclients.patch`
-and `0002-borderless-window-r_noBorder.patch`); `build-from-source.ps1` applies them in order.
+, `0002-borderless-window-r_noBorder.patch` and `0003-kit-command-file.patch`); `build-from-source.ps1` applies them in order.
 Rebuilding requires [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/downloads/) with the C++ workload,
 and git:
 

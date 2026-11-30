@@ -74,7 +74,9 @@ Na primeira vez, o Firewall do Windows pergunta sobre o acesso à rede. Clique e
 
 Os atalhos abrem primeiro um pequeno iniciador. Quando sai uma versão nova do kit, ele pergunta se quer atualizar: clique
 em **Atualizar e jogar** e o jogo abre logo em seguida. Sem internet, o jogo só abre. Instalações anteriores à v1.2.0
-precisam rodar o `install` mais uma vez para ganhar o iniciador.
+precisam rodar o `install` mais uma vez para ganhar o iniciador. Se uma atualização mudar os jogos do kit no Steam, o
+iniciador oferece **Atualizar o Steam** depois que você fecha o jogo: o Steam fecha e reabre em alguns segundos, e os
+atalhos da Área de Trabalho também são atualizados.
 
 <img src="docs/img/update-pt-BR.png" alt="Janela de atualização: Tem versão nova do kit, com os botões Agora não e Atualizar e jogar" width="420">
 
@@ -153,13 +155,16 @@ comunidade, e nenhum está configurado.
 
    <img src="docs/img/notfound-pt-BR.png" alt="Janela Entrar numa partida mostrando em vermelho: Nenhuma partida respondeu neste IP" width="420">
 
-   **Trocar de host:** feche o jogo e abra o **Black Ops - Entrar numa partida** de novo, ou use o comando do console
-   abaixo sem fechar o jogo.
+4. **Trocar de host com o jogo aberto:** aperte **`F6`** a qualquer momento. O mesmo painel abre por cima do jogo;
+   escolha ou cole o IP e clique em **Entrar**. O jogo conecta sem console e sem reiniciar. O atalho comum **Black Ops
+   Zumbis** abre o jogo direto, então dá também para abrir o jogo primeiro e entrar depois com o `F6`.
+
+   <img src="docs/img/ingame-panel-en.png" alt="Painel Entrar numa partida aberto por cima do menu principal do jogo depois de apertar F6 (kit em inglês)" width="640">
 
 > Dica: entre no começo da rodada 1 para já nascer na rodada 2. Quem entra no meio assiste até a próxima rodada.
 
 <details>
-<summary><b>🔌 Não consigo conectar (ou quero trocar de host sem fechar o jogo)</b></summary>
+<summary><b>🔌 Não consigo conectar</b></summary>
 
 - Teste o Radmin no PC de quem vai entrar (troque o IP):
 
@@ -169,8 +174,9 @@ comunidade, e nenhum está configurado.
 
 - No PC de quem hospeda, o Firewall do Windows precisa liberar o `openblops.exe` (o **Permitir** da primeira vez que o jogo
   abriu). Use o mesmo jogo dos dois lados: zumbis com zumbis, multiplayer com multiplayer.
-- **Trocar de host sem reiniciar o jogo:** se o jogo já estiver aberto, abra o console com a tecla **abaixo do `Esc`**
-  (à esquerda do `1`; no teclado brasileiro, a das aspas `'`) e rode os três comandos numa linha só (troque pelo IP):
+- **O `F6` não faz nada:** outro programa está usando o `F6`, ou o jogo não foi aberto por um atalho do kit. Como
+  alternativa, abra o console com a tecla **abaixo do `Esc`** (à esquerda do `1`; no teclado brasileiro, a das aspas
+  `'`) e rode os três comandos numa linha só (troque pelo IP):
 
   ```text
   set onlinegame 0; set systemlink 1; connect 26.0.0.1:3074
@@ -320,10 +326,13 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
   da Steam (capa, banner, logo, ícone) e antes faz backup do `shortcuts.vdf` em `backup\`. O Steam é fechado e reaberto para isso.
 - Todos os atalhos abrem o `launch.ps1`, que consulta a release mais recente no GitHub, oferece a atualização
   (`install.ps1 -Update` troca só os arquivos do kit, sem mexer no Steam nem nos atalhos), testa o host no `-Join`, abre o
-  jogo e espera ele fechar. Os atalhos do Menu Iniciar abrem direto; os da Área de Trabalho abrem pelo Steam (para o Steam Input).
+  jogo e espera ele fechar. Enquanto o jogo roda, ele escuta o `F6` e grava o host escolhido em `kit-command.txt`; o
+  jogo (patch `0003`) lê esse arquivo a cada ¼ de segundo e só executa comandos de rede (`connect`, `disconnect`,
+  `reconnect`, `password`, `set onlinegame`, `set systemlink`). Os atalhos do Menu Iniciar abrem direto; os da Área de Trabalho abrem pelo Steam (para o Steam Input).
 - Arquivos opcionais em `%LOCALAPPDATA%\OpenBLOPS-BO1`: `noupdate` (desliga verificação de atualização), `noreport`
   (desliga perguntas pós-jogo), `autoreport` (envia relatórios de crash sem perguntar), `nofeedback` (desliga a janela de
-  feedback). O resultado das atualizações fica em `update.log`, os IPs recentes em `hosts.txt` e o idioma em `language.txt`.
+  feedback), `nosteamrefresh` (nunca oferece atualizar a biblioteca do Steam). A pasta `setup\` guarda uma cópia do
+  instalador, para o iniciador atualizar as entradas do Steam (`install.ps1 -SteamRefresh`) sem o zip. O resultado das atualizações fica em `update.log`, os IPs recentes em `hosts.txt` e o idioma em `language.txt`.
 - Os relatórios de crash passam por um pequeno Cloudflare Worker ([`relay\`](relay)), que guarda a chave do GitHub; por
   isso nenhuma chave vai no kit. Ele só aceita relatórios no formato do kit, até 3 por hora por endereço.
 
@@ -348,7 +357,8 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoSteam -Yes
 
 `bin\` tem os executáveis compilados; o [`VERSION.txt`](VERSION.txt) mostra o commit de origem, os patches do kit e o
 SHA-256 de cada um. A pasta [`patches\`](patches) tem as correções do kit sobre o projeto original
-(`0001-cgame-fallback-for-missing-com_maxclients.patch` e `0002-borderless-window-r_noBorder.patch`); o
+(`0001-cgame-fallback-for-missing-com_maxclients.patch`, `0002-borderless-window-r_noBorder.patch` e
+`0003-kit-command-file.patch`); o
 `build-from-source.ps1` aplica todas, em ordem.
 Para recompilar, você precisa do [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/pt-br/downloads/) com
 a carga de trabalho de C++, e do git:
