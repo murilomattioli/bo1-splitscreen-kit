@@ -11,6 +11,7 @@
   5. Gera ícone e logo com selo de split-screen a partir dos arquivos do próprio jogo.
   6. Cria atalhos no Menu Iniciar (abrem direto) e na Área de Trabalho (abrem pelo Steam), com nomes no idioma escolhido.
   7. Adiciona Zumbis, Multiplayer e Entrar numa partida ao Steam com capa, ícone e logo (Steam Input funciona).
+  Guarda em <instalação>\setup o necessário para o iniciador refazer o Steam depois (-SteamRefresh), sem o zip.
 
 .EXAMPLE
   .\install.ps1
@@ -26,6 +27,7 @@ param(
     [ValidateSet('', 'en', 'pt-BR', 'es')] [string] $Language = '', # idioma das janelas e atalhos
     [string] $TestSteamUserdata,    # só para testes: pasta userdata alternativa; não fecha o Steam
     [switch] $Update,               # usado pelo iniciador: só troca os arquivos do kit (sem Steam e sem atalhos do Steam)
+    [switch] $SteamRefresh,         # usado pelo iniciador: refaz só as entradas do Steam e os atalhos (fecha e reabre o Steam)
     [switch] $ExclusiveFullscreen   # tela cheia exclusiva do jogo original em vez da janela sem borda (Alt+Tab pode travar)
 )
 
@@ -35,6 +37,15 @@ Assert-NoSmartAppControl
 
 $kitFiles = @('bin\OpenBLOPS.exe', 'bin\OpenBLOPS-MP.exe', 'bin\steam_api.dll', 'bin\LICENSE-OpenBLOPS-GPL3.txt',
     'VERSION.txt', 'tools\ui.ps1', 'tools\strings.ps1')
+
+$setupFiles = @('install.ps1', 'VERSION.txt', 'tools\common.ps1', 'tools\Kit.cs', 'tools\strings.ps1', 'tools\ui.ps1')
+
+function Copy-SetupFiles([string] $from) {
+    # Cópia do instalador na pasta de instalação, para o iniciador refazer o Steam (-SteamRefresh) sem o zip do kit.
+    $setup = Join-Path $InstallDir 'setup'
+    New-Item -ItemType Directory -Force -Path (Join-Path $setup 'tools') | Out-Null
+    foreach ($f in $setupFiles) { Copy-Item -LiteralPath (Join-Path $from $f) -Destination (Join-Path $setup $f) -Force }
+}
 
 function Set-StartMenuShortcuts([string] $startDir, [string] $iconPath) {
     # Apaga os atalhos do kit em qualquer idioma e cria os do idioma atual.
@@ -56,6 +67,7 @@ if ($Update) {
     if (-not (Test-Path -LiteralPath (Join-Path $InstallDir 'launch-args.txt'))) { Write-Warn2 (L 'inst.oldinstall'); exit 1 }
     foreach ($f in $kitFiles) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $f) -Destination $InstallDir -Force }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'tools\launch.ps1') -Destination (Join-Path $InstallDir 'launch.ps1') -Force
+    Copy-SetupFiles $PSScriptRoot
     Get-ChildItem -LiteralPath $InstallDir -File | Unblock-File
 
     # Migração: opções de tela no formato atual (janela sem borda, a menos que a pessoa tenha escolhido
@@ -86,120 +98,140 @@ Add-Type -AssemblyName System.Windows.Forms
 
 # Idioma: -Language, o já salvo nesta instalação, ou a janela de escolha (primeira instalação)
 . (Join-Path $PSScriptRoot 'tools\ui.ps1')
-$lang = Initialize-KitLanguage $InstallDir $Language -Ask
+$lang = Initialize-KitLanguage $InstallDir $Language -Ask:(-not $SteamRefresh)
 $kit = $PSScriptRoot
+if ($SteamRefresh) {
+    # Sem console: qualquer erro vira uma janela do kit e uma linha no update.log.
+    trap {
+        $msg = $_.Exception.Message
+        try { Add-Content -LiteralPath (Join-Path $InstallDir 'update.log') -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + "  install -SteamRefresh falhou: $msg") -Encoding UTF8 } catch { }
+        [void](Show-KitDialog -IconPath (Join-Path $InstallDir 'art\icon.ico') -Title 'Black Ops Split-Screen Kit' -Heading (L 'steam.refresh.fail.heading') -Text (L 'steam.refresh.fail.text' $msg) -Buttons (L 'common.close'))
+        exit 1
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $InstallDir 'launch-args.txt'))) { throw (L 'inst.oldinstall') }
+}
 $version = Get-Content -Raw -LiteralPath (Join-Path $kit 'VERSION.txt')
 
 Write-Host "Black Ops 1 Split-Screen Kit" -ForegroundColor White
 Write-Host (($version.Trim() -split "`n")[0..1] -join ' · ')
 Write-Host (L 'inst.lang' $Script:KitLanguages[$lang])
 
-# --- 1. Jogo -------------------------------------------------------------------------------
-Write-Step (L 'inst.searching')
-$steamRoot = Get-SteamRoot
-if ($GameDir) {
-    if (-not (Test-GameDir $GameDir)) { throw (L 'inst.badgamedir' $GameDir) }
+if ($SteamRefresh) {
+    # Só Steam e atalhos: usa a arte que a instalação já gerou.
+    $steamRoot = Get-SteamRoot
+    $art = Join-Path $InstallDir 'art'
+    $iconPath = Join-Path $art 'icon.ico'
+    $existing = { param($f) $p = Join-Path $art $f; if (Test-Path -LiteralPath $p) { $p } else { $null } }
+    $capsule = & $existing 'capsule.jpg'; $header = & $existing 'header.jpg'; $hero = & $existing 'hero.jpg'; $logo = & $existing 'logo.png'
 } else {
-    $GameDir = Find-GameDir $steamRoot
-    if (-not $GameDir) {
-        Write-Info (L 'inst.pickfolder')
-        $GameDir = Select-GameDir
-        if (-not $GameDir) { throw (L 'inst.cancelled') }
-    }
-}
-$GameDir = (Resolve-Path -LiteralPath $GameDir).Path
-$zones = @(Get-ChildItem -LiteralPath (Join-Path $GameDir 'zone') -Recurse -Filter 'zombie_*.ff' | Where-Object { $_.Name -notmatch '_patch' })
-Write-Ok (L 'inst.game' (Format-DisplayPath $GameDir))
-Write-Info (L 'inst.maps' $zones.Count)
-
-# --- 2. Arquivos ---------------------------------------------------------------------------
-Write-Step (L 'inst.installing' (Format-DisplayPath $InstallDir))
-New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-foreach ($f in $kitFiles) { Copy-Item -LiteralPath (Join-Path $kit $f) -Destination $InstallDir -Force }
-Copy-Item -LiteralPath (Join-Path $kit 'tools\launch.ps1') -Destination (Join-Path $InstallDir 'launch.ps1') -Force
-Set-Content -LiteralPath (Join-Path $InstallDir 'language.txt') -Value $lang -Encoding ASCII
-foreach ($f in 'binkw32.dll', 'localization.txt') {
-    $src = Join-Path $GameDir $f
-    if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $InstallDir -Force }
-    else { Write-Warn2 (L 'inst.missingfile' $f) }
-}
-foreach ($name in 'main', 'zone') {
-    $link = Join-Path $InstallDir $name
-    $target = Join-Path $GameDir $name
-    if (Test-Path -LiteralPath $link) {
-        if (-not (Remove-Junction $link)) { throw (L 'inst.notlink' $link) }
-    }
-    New-Item -ItemType Junction -Path $link -Target $target | Out-Null
-}
-Get-ChildItem -LiteralPath $InstallDir -File | Unblock-File
-Write-Ok (L 'inst.copied')
-
-# --- 3. Vídeo ------------------------------------------------------------------------------
-Write-Step (L 'inst.display')
-$mode = [Bo1Kit.Monitor]::CurrentMode([System.Windows.Forms.Screen]::PrimaryScreen.DeviceName)
-if (-not $Resolution) { $Resolution = "$($mode[0])x$($mode[1])" }
-if (-not $Refresh) { $Refresh = $mode[2] }
-$launch = New-LaunchArgs $Resolution $Refresh -Exclusive:$ExclusiveFullscreen
-Set-Content -LiteralPath (Join-Path $InstallDir 'launch-args.txt') -Value $launch -Encoding ASCII
-$marker = Join-Path $InstallDir 'exclusive-fullscreen'
-if ($ExclusiveFullscreen) {
-    Set-Content -LiteralPath $marker -Value 'install -ExclusiveFullscreen' -Encoding ASCII
-    Write-Ok (L 'inst.exclusive' $Resolution $Refresh)
-} else {
-    if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker -Force }
-    Write-Ok (L 'inst.borderless' $Resolution $Refresh)
-}
-
-# --- 4. Arte -------------------------------------------------------------------------------
-Write-Step (L 'inst.art')
-$art = Join-Path $InstallDir 'art'
-New-Item -ItemType Directory -Force -Path $art | Out-Null
-$iconSrc = [Bo1Kit.IconExtractor]::Largest((Join-Path $GameDir 'BlackOps.exe'))
-$icon = [Bo1Kit.Art]::Icon($iconSrc)
-$icon.Save((Join-Path $art 'icon.png'), [System.Drawing.Imaging.ImageFormat]::Png)
-[Bo1Kit.Art]::SaveIco($icon, (Join-Path $art 'icon.ico'))
-$iconPath = Join-Path $art 'icon.ico'
-Write-Ok (L 'inst.icon')
-
-function Get-SteamArt([string] $file, [string[]] $cacheNames) {
-    # Primeiro o cache local do Steam (imagens que o Steam já baixou para o seu jogo), depois o servidor público de imagens da Steam.
-    $out = Join-Path $art $file
-    if ($steamRoot) {
-        foreach ($n in $cacheNames) {
-            foreach ($c in (Join-Path $steamRoot "appcache\librarycache\$Script:Bo1AppId\$n"), (Join-Path $steamRoot "appcache\librarycache\${Script:Bo1AppId}_$n")) {
-                if (Test-Path -LiteralPath $c) { Copy-Item -LiteralPath $c -Destination $out -Force; return $out }
-            }
+    # --- 1. Jogo -------------------------------------------------------------------------------
+    Write-Step (L 'inst.searching')
+    $steamRoot = Get-SteamRoot
+    if ($GameDir) {
+        if (-not (Test-GameDir $GameDir)) { throw (L 'inst.badgamedir' $GameDir) }
+    } else {
+        $GameDir = Find-GameDir $steamRoot
+        if (-not $GameDir) {
+            Write-Info (L 'inst.pickfolder')
+            $GameDir = Select-GameDir
+            if (-not $GameDir) { throw (L 'inst.cancelled') }
         }
     }
-    foreach ($n in $cacheNames) {
-        try {
-            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-            Invoke-WebRequest -UseBasicParsing -Uri "https://cdn.cloudflare.steamstatic.com/steam/apps/$Script:Bo1AppId/$n" -OutFile $out
-            return $out
-        } catch { }
-    }
-    return $null
-}
+    $GameDir = (Resolve-Path -LiteralPath $GameDir).Path
+    $zones = @(Get-ChildItem -LiteralPath (Join-Path $GameDir 'zone') -Recurse -Filter 'zombie_*.ff' | Where-Object { $_.Name -notmatch '_patch' })
+    Write-Ok (L 'inst.game' (Format-DisplayPath $GameDir))
+    Write-Info (L 'inst.maps' $zones.Count)
 
-$capsule = $null
-try {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $capsule = Join-Path $art 'capsule.jpg'
-    Invoke-WebRequest -UseBasicParsing -Uri "https://cdn.cloudflare.steamstatic.com/steam/apps/$Script:Bo1AppId/library_600x900_2x.jpg" -OutFile $capsule
-} catch { $capsule = Get-SteamArt 'capsule.jpg' @('library_600x900.jpg') }
-$header = Get-SteamArt 'header.jpg' @('header.jpg')
-$hero = Get-SteamArt 'hero.jpg' @('library_hero.jpg')
-$logoSrc = Get-SteamArt 'logo-original.png' @('logo.png')
-$logo = $null
-if ($logoSrc) {
-    $logoBmp = New-Object System.Drawing.Bitmap $logoSrc
-    $logoImg = [Bo1Kit.Art]::Logo($logoBmp)
-    $logoBmp.Dispose()
-    $logo = Join-Path $art 'logo.png'
-    $logoImg.Save($logo, [System.Drawing.Imaging.ImageFormat]::Png)
-    Write-Ok (L 'inst.logo')
-} else { Write-Warn2 (L 'inst.nologo') }
-if (-not $capsule -or -not $hero) { Write-Warn2 (L 'inst.nocovers') }
+    # --- 2. Arquivos ---------------------------------------------------------------------------
+    Write-Step (L 'inst.installing' (Format-DisplayPath $InstallDir))
+    New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+    foreach ($f in $kitFiles) { Copy-Item -LiteralPath (Join-Path $kit $f) -Destination $InstallDir -Force }
+    Copy-Item -LiteralPath (Join-Path $kit 'tools\launch.ps1') -Destination (Join-Path $InstallDir 'launch.ps1') -Force
+    Copy-SetupFiles $kit
+    Set-Content -LiteralPath (Join-Path $InstallDir 'language.txt') -Value $lang -Encoding ASCII
+    foreach ($f in 'binkw32.dll', 'localization.txt') {
+        $src = Join-Path $GameDir $f
+        if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $InstallDir -Force }
+        else { Write-Warn2 (L 'inst.missingfile' $f) }
+    }
+    foreach ($name in 'main', 'zone') {
+        $link = Join-Path $InstallDir $name
+        $target = Join-Path $GameDir $name
+        if (Test-Path -LiteralPath $link) {
+            if (-not (Remove-Junction $link)) { throw (L 'inst.notlink' $link) }
+        }
+        New-Item -ItemType Junction -Path $link -Target $target | Out-Null
+    }
+    Get-ChildItem -LiteralPath $InstallDir -File | Unblock-File
+    Write-Ok (L 'inst.copied')
+
+    # --- 3. Vídeo ------------------------------------------------------------------------------
+    Write-Step (L 'inst.display')
+    $mode = [Bo1Kit.Monitor]::CurrentMode([System.Windows.Forms.Screen]::PrimaryScreen.DeviceName)
+    if (-not $Resolution) { $Resolution = "$($mode[0])x$($mode[1])" }
+    if (-not $Refresh) { $Refresh = $mode[2] }
+    $launch = New-LaunchArgs $Resolution $Refresh -Exclusive:$ExclusiveFullscreen
+    Set-Content -LiteralPath (Join-Path $InstallDir 'launch-args.txt') -Value $launch -Encoding ASCII
+    $marker = Join-Path $InstallDir 'exclusive-fullscreen'
+    if ($ExclusiveFullscreen) {
+        Set-Content -LiteralPath $marker -Value 'install -ExclusiveFullscreen' -Encoding ASCII
+        Write-Ok (L 'inst.exclusive' $Resolution $Refresh)
+    } else {
+        if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker -Force }
+        Write-Ok (L 'inst.borderless' $Resolution $Refresh)
+    }
+
+    # --- 4. Arte -------------------------------------------------------------------------------
+    Write-Step (L 'inst.art')
+    $art = Join-Path $InstallDir 'art'
+    New-Item -ItemType Directory -Force -Path $art | Out-Null
+    $iconSrc = [Bo1Kit.IconExtractor]::Largest((Join-Path $GameDir 'BlackOps.exe'))
+    $icon = [Bo1Kit.Art]::Icon($iconSrc)
+    $icon.Save((Join-Path $art 'icon.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+    [Bo1Kit.Art]::SaveIco($icon, (Join-Path $art 'icon.ico'))
+    $iconPath = Join-Path $art 'icon.ico'
+    Write-Ok (L 'inst.icon')
+
+    function Get-SteamArt([string] $file, [string[]] $cacheNames) {
+        # Primeiro o cache local do Steam (imagens que o Steam já baixou para o seu jogo), depois o servidor público de imagens da Steam.
+        $out = Join-Path $art $file
+        if ($steamRoot) {
+            foreach ($n in $cacheNames) {
+                foreach ($c in (Join-Path $steamRoot "appcache\librarycache\$Script:Bo1AppId\$n"), (Join-Path $steamRoot "appcache\librarycache\${Script:Bo1AppId}_$n")) {
+                    if (Test-Path -LiteralPath $c) { Copy-Item -LiteralPath $c -Destination $out -Force; return $out }
+                }
+            }
+        }
+        foreach ($n in $cacheNames) {
+            try {
+                [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+                Invoke-WebRequest -UseBasicParsing -Uri "https://cdn.cloudflare.steamstatic.com/steam/apps/$Script:Bo1AppId/$n" -OutFile $out
+                return $out
+            } catch { }
+        }
+        return $null
+    }
+
+    $capsule = $null
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $capsule = Join-Path $art 'capsule.jpg'
+        Invoke-WebRequest -UseBasicParsing -Uri "https://cdn.cloudflare.steamstatic.com/steam/apps/$Script:Bo1AppId/library_600x900_2x.jpg" -OutFile $capsule
+    } catch { $capsule = Get-SteamArt 'capsule.jpg' @('library_600x900.jpg') }
+    $header = Get-SteamArt 'header.jpg' @('header.jpg')
+    $hero = Get-SteamArt 'hero.jpg' @('library_hero.jpg')
+    $logoSrc = Get-SteamArt 'logo-original.png' @('logo.png')
+    $logo = $null
+    if ($logoSrc) {
+        $logoBmp = New-Object System.Drawing.Bitmap $logoSrc
+        $logoImg = [Bo1Kit.Art]::Logo($logoBmp)
+        $logoBmp.Dispose()
+        $logo = Join-Path $art 'logo.png'
+        $logoImg.Save($logo, [System.Drawing.Imaging.ImageFormat]::Png)
+        Write-Ok (L 'inst.logo')
+    } else { Write-Warn2 (L 'inst.nologo') }
+    if (-not $capsule -or -not $hero) { Write-Warn2 (L 'inst.nocovers') }
+}
 
 # --- 5. Atalhos ----------------------------------------------------------------------------
 Write-Step (L 'inst.shortcuts')
@@ -265,6 +297,11 @@ if (-not $NoSteam -and ($steamRoot -or $TestSteamUserdata)) {
         Write-Ok (L 'inst.steamdone')
     }
     if ($wasRunning) { Start-SteamClient $steamRoot; Write-Info (L 'inst.steamreopen') }
+    # Formato atual das entradas no Steam, para o iniciador saber que não precisa refazer
+    if ($accounts.Count -and -not $TestSteamUserdata) {
+        Set-Content -LiteralPath (Join-Path $InstallDir 'steam-layout.txt') -Value "$Script:SteamLayout $lang" -Encoding ASCII
+        Remove-Item -LiteralPath (Join-Path $InstallDir 'steam-refresh-later.txt') -ErrorAction SilentlyContinue
+    }
 }
 
 $desktop = if ($shortcutRoot) { Join-Path $shortcutRoot 'AreaDeTrabalho' } else { [Environment]::GetFolderPath('Desktop') }
@@ -282,4 +319,8 @@ foreach ($g in $games) {
 }
 Write-Ok $(if ($runIds.Count) { L 'inst.desktop.steam' } else { L 'inst.desktop.direct' })
 
+if ($SteamRefresh) {
+    [void](Show-KitDialog -IconPath $iconPath -Title 'Black Ops Split-Screen Kit' -Heading (L 'steam.refresh.done.heading') -Text (L 'steam.refresh.done.text') -Buttons (L 'common.close'))
+    exit 0
+}
 Write-Host ("`n" + (L 'inst.done')) -ForegroundColor Green
