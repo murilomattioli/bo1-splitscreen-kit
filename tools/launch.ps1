@@ -71,8 +71,11 @@ if (-not (Test-Path -LiteralPath (Join-Path $dir 'noupdate'))) {
                     -OutFile $zip -TimeoutSec 180
                 Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
                 $installer = Join-Path $tmp 'bo1-splitscreen-kit\install.ps1'
-                & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -Update -InstallDir $dir *>> $log
-                if ($LASTEXITCODE) { throw "install.ps1 -Update terminou com código $LASTEXITCODE" }
+                # captura a saída como texto e grava pelo Write-Log, para o update.log ficar todo em UTF-8
+                $output = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -Update -InstallDir $dir 2>&1 | Out-String
+                $code = $LASTEXITCODE
+                if ($output.Trim()) { Write-Log ('install -Update: ' + ($output.Trim() -replace '\s*\r?\n\s*', ' | ')) }
+                if ($code) { throw "install.ps1 -Update terminou com código $code" }
                 Write-Log "atualizado de $installed para $($release.tag_name)"
                 Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
             } else {

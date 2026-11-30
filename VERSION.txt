@@ -1,4 +1,4 @@
-kit: v1.2.0
+kit: v1.2.1
 OpenBLOPS-NX commit cab741042bb1b8f99434c548ff14bdbd67376512
 fonte: https://github.com/HDErick/OpenBLOPS-NX
 patches do kit: patches/0001-cgame-fallback-for-missing-com_maxclients.patch
