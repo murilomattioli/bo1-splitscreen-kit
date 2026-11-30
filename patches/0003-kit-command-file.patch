@@ -1,0 +1,87 @@
+diff --git a/src/win32/win_main.cpp b/src/win32/win_main.cpp
+index 534bde6..a33af07 100644
+--- a/src/win32/win_main.cpp
++++ b/src/win32/win_main.cpp
+@@ -1022,6 +1022,74 @@ static void Win_ApplyPlayerName(char *cmdline, size_t size)
+ }
+ #endif
+ 
++// Split-Screen Kit: network commands from the kit launcher (the "Join a match" panel shown over the game).
++// The launcher writes kit-command.txt next to the executable; the game reads it, deletes it and runs only the
++// network commands below, so the panel can switch hosts without the console and without restarting the game.
++static bool Kit_IsAllowedCommand(const char *cmd)
++{
++    static const char *allowed[] = { "connect ", "disconnect", "reconnect", "set onlinegame ", "set systemlink ", "password " };
++    for (const char *prefix : allowed)
++    {
++        if (!_strnicmp(cmd, prefix, strlen(prefix)))
++            return true;
++    }
++    return false;
++}
++
++static void Kit_PollCommandFile()
++{
++    static DWORD lastPoll;
++    static char path[MAX_PATH];
++    DWORD now = GetTickCount();
++    if (now - lastPoll < 250)
++        return;
++    lastPoll = now;
++    if (!path[0])
++    {
++        DWORD n = GetModuleFileNameA(NULL, path, MAX_PATH);
++        char *slash = strrchr(path, '\\');
++        if (!n || n >= MAX_PATH || !slash || (size_t)(slash + 1 - path) + 16 > MAX_PATH)
++        {
++            strcpy_s(path, "?");
++            return;
++        }
++        strcpy_s(slash + 1, MAX_PATH - (slash + 1 - path), "kit-command.txt");
++    }
++    if (path[0] == '?')
++        return;
++    HANDLE file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
++    if (file == INVALID_HANDLE_VALUE)
++        return;
++    char buf[1024];
++    DWORD got = 0;
++    BOOL ok = ReadFile(file, buf, sizeof(buf) - 1, &got, NULL);
++    CloseHandle(file);
++    DeleteFileA(path);
++    if (!ok)
++        return;
++    buf[got] = 0;
++    char *context = NULL;
++    for (char *cmd = strtok_s(buf, ";\r\n", &context); cmd; cmd = strtok_s(NULL, ";\r\n", &context))
++    {
++        while (*cmd == ' ')
++            ++cmd;
++        bool clean = *cmd != 0;
++        for (const char *c = cmd; *c; ++c)
++        {
++            if ((unsigned char)*c < 32 || (unsigned char)*c > 126 || *c == '"')
++                clean = false;
++        }
++        if (!clean || !Kit_IsAllowedCommand(cmd))
++        {
++            Com_Printf(16, "kit-command: ignored '%s'\n", clean ? cmd : "(invalid)");
++            continue;
++        }
++        Com_Printf(16, "kit-command: %s\n", cmd);
++        Cbuf_AddText(0, cmd);
++        Cbuf_AddText(0, "\n");
++    }
++}
++
+ char sys_cmdline[1024];
+ char g_open_automate_benchmark[260];
+ int __stdcall WinMain(HINSTANCE__ *hInstance, HINSTANCE__ *hPrevInstance, char *lpCmdLine, int nCmdShow)
+@@ -1153,6 +1221,7 @@ int __stdcall WinMain(HINSTANCE__ *hInstance, HINSTANCE__ *hPrevInstance, char *
+ 
+                 // run the game
+                 Com_Frame();
++                Kit_PollCommandFile();
+ 
+ #ifdef KISAK_SP
+                 // SP retail divergence (Ghidra 0x0050a730 WinMain, RESOLVED bootchain3 slice,
