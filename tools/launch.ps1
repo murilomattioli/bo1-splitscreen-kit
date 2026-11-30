@@ -3,20 +3,46 @@
   Iniciador do kit: vê se há versão nova nas releases do GitHub, atualiza se a pessoa aceitar e abre o jogo.
 
 .DESCRIPTION
-  Fica na pasta de instalação (launch.ps1) e é o alvo dos atalhos do Steam, da Área de Trabalho e do Menu Iniciar.
+  Fica na pasta de instalação (launch.ps1, com ui.ps1 ao lado) e é o alvo dos atalhos do Steam, da Área de Trabalho e
+  do Menu Iniciar. Roda sem console (conhost --headless) e só mostra as janelas do kit (ui.ps1).
   - Sem internet, GitHub fora do ar ou qualquer erro na verificação: abre o jogo normalmente.
   - A atualização troca só os arquivos do kit (install.ps1 -Update); não mexe no Steam nem nos atalhos.
   - Espera o jogo fechar, para o Steam manter o jogo "em execução" (Steam Input e sobreposição).
-  - Crie um arquivo chamado "noupdate" na pasta de instalação para desligar a verificação.
+  - -Join: pergunta o IP do host (lembra o último) e abre o jogo já entrando na partida, sem console.
+  - -ShowIp: mostra o IP do Radmin VPN de quem vai hospedar e copia.
+  - -Report: janela para descrever o problema e enviar o relatório com os logs (sem dados pessoais).
+  - Ao fechar o jogo: se fechou com erro, oferece o relatório; se não, de vez em quando agradece e pede feedback.
+  - Arquivos na pasta de instalação: "noupdate" desliga a atualização; "noreport" desliga as perguntas; "autoreport"
+    envia relatórios de crash sem perguntar; "nofeedback" desliga o "Obrigado por jogar".
 #>
 param(
-    [ValidateSet('sp', 'mp')] [string] $Game = 'sp'
+    [ValidateSet('sp', 'mp')] [string] $Game = 'sp',
+    [switch] $Join,
+    [switch] $ShowIp,
+    [switch] $Report
 )
 
 $ErrorActionPreference = 'Stop'
 $dir = $PSScriptRoot
 $repo = 'murilomattioli/bo1-splitscreen-kit'
+$Script:ReportRelay = 'https://bo1-kit-reports.bo1-kit.workers.dev/report'   # relay/worker.js na Cloudflare
 $log = Join-Path $dir 'update.log'
+$icon = Join-Path $dir 'art\icon.ico'
+. (Join-Path $dir 'ui.ps1')
+. (Join-Path $dir 'strings.ps1')
+# Idioma: o salvo (language.txt); na primeira vez, pergunta, já sugerindo o do Windows
+$languageFile = Join-Path $dir 'language.txt'
+if (Test-Path -LiteralPath $languageFile) { Set-KitLanguage (Get-Content -Raw -LiteralPath $languageFile).Trim() }
+else {
+    $default = Get-KitDefaultLanguage
+    $codes = @($default) + @($Script:KitLanguages.Keys | Where-Object { $_ -ne $default })
+    Set-KitLanguage $default
+    $pick = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading (L 'lang.heading') -Text (L 'lang.text') `
+        -Choices (Get-KitLanguageChoices $codes) -Buttons (L 'lang.continue')
+    $chosen = if ($pick.Index -eq 0 -and $null -ne $pick.Choice) { $codes[$pick.Choice] } else { $default }
+    Set-KitLanguage $chosen
+    Set-Content -LiteralPath $languageFile -Value $chosen -Encoding ASCII
+}
 
 function Write-Log([string] $text) {
     try { Add-Content -LiteralPath $log -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $text) -Encoding UTF8 } catch { }
@@ -35,14 +61,342 @@ function ConvertTo-KitVersion([string] $tag) {
     try { return [version]($tag.TrimStart('v')) } catch { return [version]'0.0' }
 }
 
-function Show-Question([string] $text) {
-    Add-Type -AssemblyName System.Windows.Forms
-    $owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false }
-    try {
-        return [System.Windows.Forms.MessageBox]::Show($owner, $text, 'Black Ops Split-Screen Kit',
-            [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Information)
-    } finally { $owner.Dispose() }
+function Test-IPv4Address([string] $text) {
+    if ($text -notmatch '^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(:(\d{1,5}))?$') { return $false }
+    return @($Matches[1], $Matches[2], $Matches[3], $Matches[4] | Where-Object { [int]$_ -gt 255 }).Count -eq 0
 }
+
+function Show-MyIp {
+    # Para quem vai hospedar: mostra o IP do Radmin VPN em destaque e já copia.
+    $all = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' })
+    $radmin = @($all | Where-Object { $_.InterfaceAlias -like '*Radmin*' })[0]
+    $others = @($all | Where-Object { -not $radmin -or $_.IPAddress -ne $radmin.IPAddress } | ForEach-Object { "$($_.IPAddress)  ($($_.InterfaceAlias))" })
+    if ($radmin) {
+        Set-Clipboard -Value $radmin.IPAddress
+        $details = (L 'ip.details') + $(if ($others.Count) { "`n`n" + (L 'ip.samehouse' ($others -join ', ')) })
+        $r = Show-KitDialog -IconPath $icon -Title (L 'ip.title') -Heading (L 'ip.heading') -Text (L 'ip.text') `
+            -Big $radmin.IPAddress -Details $details -Buttons (L 'ip.copyagain'), (L 'common.close')
+        if ($r.Index -eq 0) { Set-Clipboard -Value $radmin.IPAddress }
+    } else {
+        $r = Show-KitDialog -IconPath $icon -Title (L 'ip.title') -Heading (L 'ip.noradmin.heading') -Text (L 'ip.noradmin.text') `
+            -Details $(if ($others.Count) { L 'ip.noradmin.lan' ($others -join ', ') }) -Buttons (L 'ip.noradmin.get'), (L 'common.close')
+        if ($r.Index -eq 0) { Start-Process 'https://www.radmin-vpn.com/' }
+    }
+}
+
+function Test-HostMatch([string] $address, [int] $timeoutMs = 2000) {
+    # Pergunta ao host se há partida aberta: o servidor do jogo responde "challengeResponse" a um "getchallenge"
+    # (o primeiro passo de qualquer conexão, sem efeito colateral). Sem resposta: IP errado, host sem partida aberta,
+    # Radmin desligado ou Firewall bloqueando.
+    $ip, $port = $address -split ':', 2
+    if (-not $port) { $port = 3074 }
+    $udp = New-Object System.Net.Sockets.UdpClient
+    try {
+        $udp.Client.ReceiveTimeout = $timeoutMs
+        $packet = [byte[]](0xFF, 0xFF, 0xFF, 0xFF) + [Text.Encoding]::ASCII.GetBytes("getchallenge`n")
+        [void]$udp.Send($packet, $packet.Length, $ip, [int]$port)
+        $remote = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
+        $data = $udp.Receive([ref]$remote)
+        return ([Text.Encoding]::ASCII.GetString($data) -match 'challengeResponse')
+    } catch { return $false } finally { $udp.Close() }
+}
+
+function Get-IpFromText([string] $text) {
+    # Acha um IP (com porta opcional) dentro de qualquer texto, por exemplo "meu ip é 26.12.34.56".
+    foreach ($m in [regex]::Matches("$text", '\b\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?\b')) {
+        if (Test-IPv4Address $m.Value) { return $m.Value }
+    }
+    return $null
+}
+
+function Read-KitHosts([string] $file) {
+    # hosts.txt: uma linha por IP, "ip<TAB>adicionado<TAB>último uso" (datas yyyy-MM-dd); linhas antigas só com o IP valem
+    $list = @()
+    if (-not (Test-Path -LiteralPath $file)) { return $list }
+    foreach ($line in Get-Content -LiteralPath $file) {
+        $f = $line.Trim() -split "`t"
+        if (-not (Test-IPv4Address $f[0])) { continue }
+        $d = { param($x) $v = [datetime]::MinValue; if ($x -and [datetime]::TryParseExact($x, 'yyyy-MM-dd', $null, 'None', [ref]$v)) { $v } else { $null } }
+        $list += [pscustomobject]@{ Ip = $f[0]; Added = (& $d $f[1]); Used = (& $d $f[2]) }
+    }
+    return $list
+}
+
+function Format-KitDay($date) {
+    # "hoje", "ontem", "há 3 dias" até uma semana; depois a data curta no idioma do kit (ex.: 12 nov)
+    $days = ((Get-Date).Date - $date.Date).Days
+    if ($days -le 0) { return L 'common.today' }
+    if ($days -eq 1) { return L 'common.yesterday' }
+    if ($days -lt 7) { return L 'common.daysago' $days }
+    $culture = try { [Globalization.CultureInfo]::GetCultureInfo($(if ($Script:KitLanguage -eq 'en') { 'en-US' } else { $Script:KitLanguage })) } catch { [Globalization.CultureInfo]::InvariantCulture }
+    return $date.ToString('d MMM', $culture).TrimEnd('.')
+}
+
+function Read-HostAddress {
+    # Pede o IP do host. Devolve "ip:porta" ou $null se cancelar. Guarda os 8 últimos em hosts.txt, com a data em
+    # que entraram e o último uso, mostrados na lista do campo. Antes de abrir o jogo, testa se há partida naquele IP.
+    $hostsFile = Join-Path $dir 'hosts.txt'
+    $legacy = Join-Path $dir 'last-host.txt'
+    $recent = @(Read-KitHosts $hostsFile)
+    if (-not $recent.Count -and (Test-Path -LiteralPath $legacy)) {
+        $old = (Get-Content -Raw -LiteralPath $legacy).Trim()
+        if (Test-IPv4Address $old) { $recent = @([pscustomobject]@{ Ip = $old; Added = $null; Used = $null }) }
+    }
+    $details = @($recent | ForEach-Object {
+        if ($_.Used -and $_.Added) { L 'join.used' (Format-KitDay $_.Used) (Format-KitDay $_.Added) } else { '' }
+    })
+    # Se já tem um IP copiado (o amigo mandou no chat), ele entra direto no campo
+    $clip = try { Get-IpFromText ([System.Windows.Forms.Clipboard]::GetText()) } catch { $null }
+    $initial = if ($clip) { $clip } elseif ($recent.Count) { $recent[0].Ip } else { '' }
+    $Script:JoinProbe = @{ Failed = $null }   # IP que já falhou: clicar em Entrar de novo tenta mesmo assim
+    $Script:RemovedHosts = New-Object System.Collections.Generic.List[string]
+    $Script:HostsFile = $hostsFile   # usados pelo X (o bloco roda dentro da janela, fora desta função)
+    $dialog = @{
+        IconPath = $icon; Title = (L 'join.title'); Heading = (L 'join.heading'); Text = (L 'join.text')
+        InputLabel = (L 'join.label'); InputText = $initial; Placeholder = (L 'join.placeholder')
+        PasteButton = $true; PasteLabel = (L 'join.paste'); PasteFilter = { param($t) $ip = Get-IpFromText $t; if ($ip) { $ip } else { $t } }
+        Busy = (L 'join.searching'); Hint = (L 'join.hint'); Buttons = @((L 'join.go'), (L 'common.cancel'))
+        Validate = {
+            param($v)
+            $ip = Get-IpFromText $v
+            if (-not $ip) { return (L 'join.invalid') }
+            $address = if ($ip -match ':\d+$') { $ip } else { "${ip}:3074" }
+            if ($Script:JoinProbe.Failed -eq $address) { return $null }
+            if (Test-HostMatch $address) { return $null }
+            $Script:JoinProbe.Failed = $address
+            return (L 'join.notfound' $ip)
+        }
+    }
+    if ($recent.Count) {
+        $dialog.Chips = @($recent | ForEach-Object Ip); if (($details -join '')) { $dialog.ChipsDetail = $details }
+        $dialog.ChipRemoveTip = L 'join.remove.tip'
+        $dialog.ChipRemove = {
+            param($ip)
+            $c = Show-KitDialog -IconPath $icon -Title (L 'join.title') -Heading (L 'join.remove.heading') -Text (L 'join.remove.text' $ip) `
+                -Buttons (L 'join.remove.go'), (L 'common.cancel')
+            if ($c.Index -ne 0) { return $false }
+            $Script:RemovedHosts.Add($ip)
+            $keep = @(Get-Content -LiteralPath $Script:HostsFile | Where-Object { ($_.Trim() -split "`t")[0] -ne $ip })
+            Set-Content -LiteralPath $Script:HostsFile -Value $keep -Encoding ASCII
+            return $true
+        }
+    }
+    $r = Show-KitDialog @dialog
+    if ($r.Index -ne 0) { return $null }
+    $ip = Get-IpFromText $r.Input
+    $recent = @($recent | Where-Object { $Script:RemovedHosts -notcontains $_.Ip })
+    $today = (Get-Date).ToString('yyyy-MM-dd')
+    $same = @($recent | Where-Object Ip -eq $ip)[0]
+    $added = if ($same -and $same.Added) { $same.Added.ToString('yyyy-MM-dd') } else { $today }
+    $lines = @("$ip`t$added`t$today") + @($recent | Where-Object Ip -ne $ip | ForEach-Object {
+        if ($_.Added) { "$($_.Ip)`t$($_.Added.ToString('yyyy-MM-dd'))`t$($_.Used.ToString('yyyy-MM-dd'))" } else { $_.Ip }
+    }) | Select-Object -First 8
+    Set-Content -LiteralPath $hostsFile -Value $lines -Encoding ASCII
+    if (Test-Path -LiteralPath $legacy) { Remove-Item -LiteralPath $legacy -Force -ErrorAction SilentlyContinue }
+    if ($ip -match ':\d+$') { return $ip }
+    return "${ip}:3074"
+}
+
+
+
+
+function Protect-Text([string] $text) {
+    # Tira dados pessoais dos logs antes de publicar: pasta do usuário, nome do PC, IDs longos e parte dos IPs.
+    if (-not $text) { return '' }
+    $text = $text -replace '(?i)[A-Z]:\\Users\\[^\\\s"'']+', 'C:\Users\<usuario>'
+    $text = $text -replace '(?im)^(Hostname|Alias):.*$', '$1: <pc>'
+    $text = $text -replace [regex]::Escape($env:COMPUTERNAME), '<pc>'
+    $text = $text -replace '\b\d{15,20}\b', '<id>'
+    $text = [regex]::Replace($text, '\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b', {
+        param($m)
+        if ($m.Value -in '127.0.0.1', '0.0.0.0') { return $m.Value }
+        return "$($m.Groups[1].Value).*.*.$($m.Groups[4].Value)"
+    })
+    return $text
+}
+
+function Get-CrashFacts([string] $consoleLog, [string[]] $assertLogs) {
+    # Extrai o essencial: assert, exceção, erros de script e marcos de rede.
+    $facts = [ordered]@{ Title = $null; Error = @(); Recent = @() }
+    foreach ($a in @($assertLogs | Where-Object { $_ -and (Test-Path -LiteralPath $_) })) {
+        $t = Get-Content -Raw -LiteralPath $a
+        $file = if ($t -match 'File:\s*(.+)') { ($Matches[1].Trim() -split '\\')[-1] } else { '?' }
+        $line = if ($t -match 'Line:\s*(\d+)') { $Matches[1] } else { '?' }
+        $expr = if ($t -match 'Expression:\s*(.+)') { $Matches[1].Trim() } else { '' }
+        $facts.Error += "assert em ${file}:$line  $expr"
+        if (-not $facts.Title) { $facts.Title = "Assert em ${file}:$line ($expr)" }
+    }
+    if ($consoleLog -and (Test-Path -LiteralPath $consoleLog)) {
+        $lines = Get-Content -LiteralPath $consoleLog
+        $ex = ($lines | Select-String -Pattern '^Exception: (.+)$' | Select-Object -Last 1)
+        if ($ex) {
+            $addr = ($lines | Select-String -Pattern '^Exception Address: (.+)$' | Select-Object -Last 1)
+            $facts.Error += "exceção: $($ex.Matches[0].Groups[1].Value) $(if ($addr) { 'em ' + $addr.Matches[0].Groups[1].Value })"
+            $start = [Math]::Max(0, $ex.LineNumber - 12)
+            $facts.Error += $lines[$start..([Math]::Min($lines.Count - 1, $ex.LineNumber + 18))]
+            if (-not $facts.Title) { $facts.Title = "Crash $($ex.Matches[0].Groups[1].Value)" + $(if ($addr) { " em $($addr.Matches[0].Groups[1].Value)" }) }
+        }
+        $script = @($lines | Select-String -Pattern 'script runtime error' -Context 0, 3 | Select-Object -Last 3)
+        foreach ($s in $script) { $facts.Error += $s.Context.PostContext[0..2] }
+        $com = ($lines | Select-String -CaseSensitive -Pattern 'Com_ERROR:|^ERROR: |Com_Error|PLATFORM_DISCONNECTED' |
+            Where-Object { $_.Line -notmatch 'Could not load|couldn.t (exec|open)' } | Select-Object -Last 5)
+        foreach ($c in $com) { $facts.Error += $c.Line }
+        if (-not $facts.Title -and $com) { $facts.Title = "Erro: " + (@($com)[-1].Line.Trim()) }
+        $pattern = 'resolved to|connecting with|CG_ParseServerinfo|Directory host|SP map mode|map_rotate|forcing map_restart|Going from CS_|Waiting for server|disconnect'
+        $facts.Recent = @($lines | Select-String -Pattern $pattern | Where-Object { $_.Line -notmatch '^\s+[A-Za-z_0-9]+ "|Could not load|dvar set' } |
+            Select-Object -Last 25 | ForEach-Object { $_.Line })
+    }
+    if (-not $facts.Title) { $facts.Title = 'Problema relatado pelo kit' }
+    return $facts
+}
+
+function Test-GameCrashed($process, [datetime] $started) {
+    # Fechou com erro se: código de saída diferente de 0, um assert novo, ou exceção no log desta execução.
+    if ($process.ExitCode -ne 0) { return $true }
+    if (Get-ChildItem -LiteralPath $dir -Filter 'assert_*.log' -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $started }) { return $true }
+    $log = Join-Path $dir "main\console_mp_$($process.Id).log"
+    return (Test-Path -LiteralPath $log) -and [bool](Select-String -LiteralPath $log -Pattern '^Exception: ' -Quiet)
+}
+
+
+function New-GitHubIssue([string] $Title, [string] $Body) {
+    # Manda o relatório para o relay do kit (relay/worker.js), que guarda a chave do GitHub e abre a issue.
+    # Devolve a issue (number, html_url), ou $null se o relay recusar ou estiver fora do ar.
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $payload = @{ title = $Title; body = $Body } | ConvertTo-Json -Depth 3
+        return Invoke-RestMethod -Method Post -Uri $Script:ReportRelay -TimeoutSec 20 -UserAgent 'bo1-splitscreen-kit' `
+            -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload))
+    } catch {
+        Write-Log "envio para o GitHub falhou: $($_.Exception.Message)"
+        return $null
+    }
+}
+
+function Open-GitHubIssueForm([string] $Title, [string] $Body, [string] $Template) {
+    if ($Body.Length -gt 6500) { $Body = $Body.Substring(0, 6500) + "`n(cortado / truncated)" }
+    $url = "https://github.com/$repo/issues/new?" + $(if ($Template) { "template=$Template&" }) +
+        'title=' + [Uri]::EscapeDataString($Title) + '&body=' + [Uri]::EscapeDataString($Body)
+    Start-Process $url
+}
+
+function Show-Sent($issue, [string] $heading, [string] $text) {
+    $r = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading $heading -Text $text -Buttons (L 'sent.github'), (L 'common.close')
+    if ($r.Index -eq 0) { Start-Process $issue.html_url }
+}
+
+function Show-StarRequest([string] $heading, [string] $text) {
+    # Estrela no GitHub: ajuda outras pessoas a acharem o kit (abre a página do projeto; a estrela é com a pessoa).
+    $r = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading $heading -Text $text -Buttons (L 'star.button'), (L 'common.close')
+    if ($r.Index -eq 0) { Start-Process "https://github.com/$repo" }
+}
+
+function Send-CrashReport([string] $consoleLog, [string] $Description, [switch] $Quiet) {
+    # Junta os logs (sem dados pessoais) e envia pelo relay; se ele falhar, abre o GitHub preenchido com um .zip dos logs.
+    $mainDir = Join-Path $dir 'main'
+    if (-not $consoleLog -or -not (Test-Path -LiteralPath $consoleLog)) {
+        $consoleLog = Get-ChildItem -LiteralPath $mainDir -Filter 'console_mp_*.log' -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
+    }
+    $since = (Get-Date).AddHours(-12)
+    $asserts = @(Get-ChildItem -LiteralPath $dir -Filter 'assert_*.log' -ErrorAction SilentlyContinue |
+        Where-Object { $_.LastWriteTime -gt $since } | Sort-Object LastWriteTime -Descending | Select-Object -First 3 -ExpandProperty FullName)
+    $facts = Get-CrashFacts $consoleLog $asserts
+
+    $version = (Get-Content -LiteralPath (Join-Path $dir 'VERSION.txt') -ErrorAction SilentlyContinue | Select-Object -First 2) -join ' / ' -replace '^kit:\s*'
+    $os = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Caption) $($_.Version)" })
+    $errorText = Protect-Text (($facts.Error | Select-Object -First 45) -join "`n")
+    $recentText = Protect-Text ($facts.Recent -join "`n")
+    $Description = Protect-Text $Description
+    $title = if ($Description -and -not $facts.Error) { $Description } else { Protect-Text $facts.Title }
+    if ($title.Length -gt 120) { $title = $title.Substring(0, 117) + '...' }
+    $summary = @(
+        '### O que aconteceu? / What happened?', '', $(if ($Description) { $Description } else { '_(não informado / not provided)_' }), '',
+        '### Resumo automático / Automatic summary', '',
+        "- Kit: $version", "- Windows: $os", "- Log: $(if ($consoleLog) { Split-Path $consoleLog -Leaf })", '',
+        '#### Erro / Error', '```text', $(if ($errorText) { $errorText } else { '(nenhum erro encontrado nos logs)' }), '```', '',
+        '#### Rede e mapa / Network and map', '```text', $(if ($recentText) { $recentText } else { '(nada)' }), '```'
+    ) -join "`n"
+
+    # 1) Envio pelo relay do kit (sem conta no GitHub)
+    $tail = if ($consoleLog) { Protect-Text ((Get-Content -LiteralPath $consoleLog -Tail 250) -join "`n") } else { '' }
+    $apiBody = $summary + "`n`n<details><summary>Últimas 250 linhas do log / Last 250 log lines</summary>`n`n``````text`n" + $tail +
+        "`n```````n</details>`n`n_Enviado pelo iniciador do kit, com os logs sem dados pessoais. / Sent by the kit launcher._"
+    $marker = "`n`n_Enviado pelo iniciador do kit, com os logs sem dados pessoais. / Sent by the kit launcher._"
+    if ($apiBody.Length -gt 40000) { $apiBody = $apiBody.Substring(0, 40000) + "`n```````n(cortado / truncated)`n</details>" + $marker }
+    $issue = New-GitHubIssue $title $apiBody
+    if ($issue) {
+        Write-Log "relatório enviado: issue #$($issue.number)"
+        if (-not $Quiet) { Show-Sent $issue (L 'report.sent.heading') (L 'report.sent.text' $issue.number) }
+        return
+    }
+
+    # 2) Relay fora do ar ou limite atingido: .zip dos logs na Área de Trabalho + GitHub preenchido
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
+    $work = Join-Path $env:TEMP "bo1-relatorio-$stamp"
+    if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+    New-Item -ItemType Directory -Path $work | Out-Null
+    $files = @($asserts) + @(Get-ChildItem -LiteralPath $mainDir -Filter 'console_mp_*.log' -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 2 -ExpandProperty FullName)
+    foreach ($extra in 'update.log', 'VERSION.txt', 'launch-args.txt') { $p = Join-Path $dir $extra; if (Test-Path -LiteralPath $p) { $files += $p } }
+    foreach ($f in ($files | Where-Object { $_ } | Select-Object -Unique)) {
+        Set-Content -LiteralPath (Join-Path $work (Split-Path $f -Leaf)) -Value (Protect-Text (Get-Content -Raw -LiteralPath $f)) -Encoding UTF8
+    }
+    $zip = Join-Path ([Environment]::GetFolderPath('Desktop')) "bo1-relatorio-$stamp.zip"
+    Compress-Archive -Path (Join-Path $work '*') -DestinationPath $zip -Force
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    Open-GitHubIssueForm $title ($summary + "`n`nLogs: arraste o ``$(Split-Path $zip -Leaf)`` da Área de Trabalho para esta caixa. / Drag ``$(Split-Path $zip -Leaf)`` from your Desktop here.") 'crash-report.md'
+    Start-Process explorer.exe -ArgumentList "/select,`"$zip`""
+    Write-Log "relatório preparado para envio manual: $(Split-Path $zip -Leaf)"
+    [void](Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading (L 'report.manual.heading') `
+        -Text (L 'report.manual.text' (Split-Path $zip -Leaf)) -Details (L 'common.privacy') -Buttons (L 'report.manual.ok'))
+}
+
+
+function Show-ReportDialog([string] $consoleLog) {
+    $r = Show-KitDialog -IconPath $icon -Title (L 'report.title') -Heading (L 'report.heading') -Text (L 'report.text') `
+        -Details (L 'common.privacy') -InputText '' -Placeholder (L 'report.placeholder') -InputSize 11 `
+        -Buttons (L 'report.send'), (L 'common.cancel')
+    if ($r.Index -eq 0) { Send-CrashReport $consoleLog $r.Input }
+}
+
+function Show-AfterGame($process, [datetime] $started) {
+    $consoleLog = Join-Path $dir "main\console_mp_$($process.Id).log"
+    if (Test-Path -LiteralPath (Join-Path $dir 'noreport')) { return }
+    if (Test-GameCrashed $process $started) {
+        Write-Log "o jogo fechou com erro (código $($process.ExitCode))"
+        if (Test-Path -LiteralPath (Join-Path $dir 'autoreport')) { Send-CrashReport $consoleLog '' -Quiet; return }
+        $r = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading (L 'crash.heading') -Text (L 'crash.text') `
+            -Details (L 'common.privacy') -InputText '' -Placeholder (L 'crash.placeholder') -InputSize 11 `
+            -Checkbox (L 'crash.always') -Buttons (L 'report.send'), (L 'common.later')
+        if ($r.Index -ne 0) { return }
+        if ($r.Checked) { Set-Content -LiteralPath (Join-Path $dir 'autoreport') -Value 'enviar relatórios de crash sem perguntar' -Encoding UTF8 }
+        Send-CrashReport $consoleLog $r.Input
+        return
+    }
+    # Fechou normalmente: agradece de vez em quando (partida de 10 min ou mais, no máximo a cada 3 dias)
+    if (Test-Path -LiteralPath (Join-Path $dir 'nofeedback')) { return }
+    if (((Get-Date) - $started).TotalMinutes -lt 10) { return }
+    $stateFile = Join-Path $dir 'feedback-last.txt'
+    if (Test-Path -LiteralPath $stateFile) {
+        $last = [datetime]::MinValue
+        if ([datetime]::TryParse((Get-Content -Raw -LiteralPath $stateFile).Trim(), [ref]$last) -and ((Get-Date) - $last).TotalDays -lt 3) { return }
+    }
+    Set-Content -LiteralPath $stateFile -Value (Get-Date -Format 's') -Encoding ASCII
+    $r = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading (L 'thanks.heading') -Text (L 'thanks.text') `
+        -Link ((L 'thanks.message') + "|https://github.com/$repo/issues/new?labels=feedback&title=Feedback") `
+        -Checkbox (L 'thanks.never') -Buttons (L 'star.button'), (L 'thanks.report'), (L 'common.close')
+    if ($r.Checked) { Set-Content -LiteralPath (Join-Path $dir 'nofeedback') -Value 'nofeedback' -Encoding UTF8 }
+    switch ($r.Index) {
+        0 { Start-Process "https://github.com/$repo" }
+        1 { Show-ReportDialog $consoleLog }
+    }
+}
+
+
+if ($ShowIp) { Show-MyIp; exit 0 }
+if ($Report) { Show-ReportDialog $null; exit 0 }
 
 if (-not (Test-Path -LiteralPath (Join-Path $dir 'noupdate'))) {
     try {
@@ -59,10 +413,10 @@ if (-not (Test-Path -LiteralPath (Join-Path $dir 'noupdate'))) {
         $latest = $Matches[1]
         $installed = Get-InstalledTag
         if ((ConvertTo-KitVersion $latest) -gt (ConvertTo-KitVersion $installed)) {
-            $answer = Show-Question ("Há uma versão nova do kit: $latest (instalada: $installed).`n`n" +
-                'Atualizar agora? Leva alguns segundos e o jogo abre em seguida.')
-            if ($answer -eq [System.Windows.Forms.DialogResult]::Yes) {
-                $release = @{ tag_name = $latest }
+            $answer = Show-KitDialog -IconPath $icon -Title (L 'update.title') -Heading (L 'update.heading') `
+                -Text (L 'update.text' $latest $installed) -Link ((L 'update.changes') + "|https://github.com/$repo/releases/tag/$latest") `
+                -Buttons (L 'update.go'), (L 'common.later')
+            if ($answer.Index -eq 0) {
                 $tmp = Join-Path $env:TEMP ('bo1-splitscreen-kit-' + $latest)
                 if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force }
                 New-Item -ItemType Directory -Path $tmp | Out-Null
@@ -76,10 +430,15 @@ if (-not (Test-Path -LiteralPath (Join-Path $dir 'noupdate'))) {
                 $code = $LASTEXITCODE
                 if ($output.Trim()) { Write-Log ('install -Update: ' + ($output.Trim() -replace '\s*\r?\n\s*', ' | ')) }
                 if ($code) { throw "install.ps1 -Update terminou com código $code" }
-                Write-Log "atualizado de $installed para $($release.tag_name)"
+                Write-Log "atualizado de $installed para $latest"
                 Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+                # O iniciador novo (e as opções de tela novas) valem a partir daqui: reabre com os mesmos parâmetros.
+                $relaunch = @('--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $dir 'launch.ps1')`"", '-Game', $Game)
+                if ($Join) { $relaunch += '-Join' }
+                Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\conhost.exe') -ArgumentList $relaunch
+                exit 0
             } else {
-                Write-Log "atualização para $($release.tag_name) recusada"
+                Write-Log "atualização para $latest recusada"
             }
         }
     } catch {
@@ -91,9 +450,21 @@ if (-not (Test-Path -LiteralPath (Join-Path $dir 'noupdate'))) {
 $exe = Join-Path $dir $(if ($Game -eq 'mp') { 'OpenBLOPS-MP.exe' } else { 'OpenBLOPS.exe' })
 $argsFile = Join-Path $dir 'launch-args.txt'
 $gameArgs = if (Test-Path -LiteralPath $argsFile) { (Get-Content -Raw -LiteralPath $argsFile).Trim() } else { '' }
+if ($Join) {
+    # Mesmos ajustes que o navegador de servidores do jogo faz antes de conectar (sem systemlink 1, quem entra recebe
+    # as informações da partida vazias e trava). O jogo só executa o connect quando o menu principal termina de
+    # carregar, então não é preciso abrir o console nem estar no lobby.
+    $address = Read-HostAddress
+    if (-not $address) { exit 0 }
+    $gameArgs = "$gameArgs +set onlinegame 0 +set systemlink 1 +connect $address".Trim()
+    Write-Log "entrando na partida em $address"
+}
+$started = Get-Date
 $process = if ($gameArgs) {
     Start-Process -FilePath $exe -ArgumentList $gameArgs -WorkingDirectory $dir -PassThru
 } else {
     Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
 }
 $process.WaitForExit()
+
+try { Show-AfterGame $process $started } catch { Write-Log "janela pós-jogo falhou: $($_.Exception.Message)" }

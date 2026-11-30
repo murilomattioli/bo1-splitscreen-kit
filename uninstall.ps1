@@ -11,14 +11,15 @@ param(
 )
 
 . (Join-Path $PSScriptRoot 'tools\common.ps1')
+[void](Initialize-KitLanguage $InstallDir)
 Assert-NoSmartAppControl
 Import-Kit
 
 $steamRoot = Get-SteamRoot
 if ($steamRoot -and -not $NoSteam) {
-    Write-Step 'Removendo do Steam'
+    Write-Step (L 'un.steam')
     $accounts = @(Get-SteamAccounts $steamRoot)
-    $names = @($Script:ShortcutNames.Values)
+    $names = @(Get-AllSteamNames)
     $touch = @($accounts | Where-Object {
         $v = Join-Path $steamRoot "userdata\$_\config\shortcuts.vdf"
         (Test-Path -LiteralPath $v) -and (@(([Bo1Kit.Steam]::Load($v)).Children | Where-Object { $_.Get('AppName') -and $names -contains $_.Get('AppName').Text }).Count -gt 0)
@@ -35,28 +36,28 @@ if ($steamRoot -and -not $NoSteam) {
         }
         $removed = [Bo1Kit.Steam]::Remove($root, $names)
         [Bo1Kit.Steam]::Save($root, $vdfPath)
-        Write-Ok "Biblioteca do Steam: $removed atalho(s) removido(s)"
+        Write-Ok (L 'un.steamdone' $removed)
     }
     if ($wasRunning) { Start-SteamClient $steamRoot }
 }
 
-Write-Step 'Removendo atalhos'
+Write-Step (L 'un.shortcuts')
 $desktop = [Environment]::GetFolderPath('Desktop')
-foreach ($n in 'Black Ops Zumbis', 'Black Ops Multiplayer') {
+foreach ($n in Get-AllShortcutFiles) {
     foreach ($ext in '.url', '.lnk') {
         $p = Join-Path $desktop "$n$ext"
         if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
     }
 }
-$startDir = Join-Path ([Environment]::GetFolderPath('Programs')) 'Black Ops (OpenBLOPS)'
+$startDir = Join-Path ([Environment]::GetFolderPath('Programs')) $Script:StartMenuFolder
 if (Test-Path -LiteralPath $startDir) { Remove-Item -LiteralPath $startDir -Recurse -Force }
 
 if (Test-Path -LiteralPath $InstallDir) {
-    Write-Step "Removendo $(Format-DisplayPath $InstallDir)"
+    Write-Step (L 'un.removing' (Format-DisplayPath $InstallDir))
     foreach ($name in 'main', 'zone') {
         $link = Join-Path $InstallDir $name
         if ((Test-Path -LiteralPath $link) -and -not (Remove-Junction $link)) {
-            throw "$link não é um link; não apago para não perder arquivos. Remova à mão."
+            throw (L 'un.notlink' $link)
         }
     }
     # players\ guarda configurações e progresso do OpenBLOPS: fica, a menos que -RemoveSaves
@@ -68,6 +69,6 @@ if (Test-Path -LiteralPath $InstallDir) {
         }
     }
     if ($RemoveSaves -or -not (Get-ChildItem -LiteralPath $InstallDir -Force)) { Remove-Item -LiteralPath $InstallDir -Recurse -Force }
-    else { Write-Info "Configurações e progresso mantidos em $(Format-DisplayPath $InstallDir)\players (use -RemoveSaves para apagar)" }
+    else { Write-Info (L 'un.kept' ((Format-DisplayPath $InstallDir) + '\players')) }
 }
-Write-Host "`nRemovido. A pasta do Black Ops não foi tocada." -ForegroundColor Green
+Write-Host ("`n" + (L 'un.done')) -ForegroundColor Green

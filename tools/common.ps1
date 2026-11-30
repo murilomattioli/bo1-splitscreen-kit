@@ -2,15 +2,94 @@
 $ErrorActionPreference = 'Stop'
 
 $Script:Bo1AppId = 42700
-$Script:ShortcutNames = @{
-    sp = 'Black Ops Zumbis (OpenBLOPS)'
-    mp = 'Black Ops Multiplayer (OpenBLOPS)'
-}
+. (Join-Path $PSScriptRoot 'strings.ps1')
 
 function Write-Step([string] $text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 function Write-Ok([string] $text) { Write-Host "    $text" -ForegroundColor Green }
 function Write-Info([string] $text) { Write-Host "    $text" }
-function Write-Warn2([string] $text) { Write-Host "    AVISO: $text" -ForegroundColor Yellow }
+function Write-Warn2([string] $text) { Write-Host "    $(L 'warn'): $text" -ForegroundColor Yellow }
+
+# Atalhos: os nomes acompanham o idioma escolhido (strings.ps1, chaves name.*).
+$Script:StartMenuFolder = 'Black Ops (OpenBLOPS)'
+$Script:ShortcutKeys = @('sp', 'mp', 'join', 'ip', 'report')
+function Get-ShortcutFile([string] $key) { return (L "name.$key") }
+function Get-SteamName([string] $key) { return ((L "name.$key") -replace ' - ', ' ') + ' (OpenBLOPS)' }
+function Get-AllShortcutFiles([string[]] $Keys = $Script:ShortcutKeys) {
+    # Nomes em todos os idiomas, para limpar variantes antigas ao trocar de idioma ou desinstalar.
+    $saved = $Script:KitLanguage; $all = @()
+    foreach ($lang in $Script:KitLanguages.Keys) { Set-KitLanguage $lang; $all += $Keys | ForEach-Object { Get-ShortcutFile $_ } }
+    Set-KitLanguage $saved
+    return @($all | Select-Object -Unique)
+}
+function Get-AllSteamNames {
+    $saved = $Script:KitLanguage; $all = @()
+    foreach ($lang in $Script:KitLanguages.Keys) { Set-KitLanguage $lang; $all += 'sp', 'mp', 'join' | ForEach-Object { Get-SteamName $_ } }
+    Set-KitLanguage $saved
+    return @($all | Select-Object -Unique)
+}
+
+function Initialize-KitLanguage([string] $InstallDir, [string] $Requested, [switch] $Ask) {
+    # Ordem: -Language; language.txt da instalação; a janela de escolha (se -Ask); o idioma do Windows.
+    $file = if ($InstallDir) { Join-Path $InstallDir 'language.txt' } else { $null }
+    $code = $Requested
+    if (-not $code -and $file -and (Test-Path -LiteralPath $file)) { $code = (Get-Content -Raw -LiteralPath $file).Trim() }
+    if (-not $code -and $Ask) { $code = Select-KitLanguage }
+    if (-not $code) { $code = Get-KitDefaultLanguage }
+    Set-KitLanguage $code
+    return $Script:KitLanguage
+}
+
+function Select-KitLanguage {
+    # Janela de idioma: lista com cada idioma no próprio idioma (e o nome em inglês ao lado); o do Windows vem primeiro.
+    if (-not (Get-Command Show-KitDialog -ErrorAction SilentlyContinue)) { . (Join-Path $PSScriptRoot 'ui.ps1') }
+    $default = Get-KitDefaultLanguage
+    $codes = @($default) + @($Script:KitLanguages.Keys | Where-Object { $_ -ne $default })
+    Set-KitLanguage $default
+    $icon = $null
+    $r = Show-KitDialog -Title 'Black Ops Split-Screen Kit' -Heading (L 'lang.heading') -Text (L 'lang.text') `
+        -Choices (Get-KitLanguageChoices $codes) -Buttons (L 'lang.continue')
+    if ($r.Index -ne 0 -or $null -eq $r.Choice) { return $default }
+    return $codes[$r.Choice]
+}
+
+function New-LaunchArgs([string] $Resolution, [int] $Refresh, [switch] $Exclusive) {
+    # Padrão: janela sem borda do tamanho da tela (r_noBorder, patch do kit). Não troca o modo de vídeo, então
+    # Alt+Tab não derruba o jogo. -Exclusive volta para a tela cheia exclusiva do jogo original.
+    if ($Exclusive) {
+        return "+set r_fullscreen 1 +set r_noBorder 0 +set r_mode $Resolution +set r_displayRefresh `"$Refresh Hz`" +set com_maxfps $Refresh +set r_monitor 0 +set vid_xpos 0 +set vid_ypos 0"
+    }
+    return "+set r_fullscreen 0 +set r_noBorder 1 +set r_mode $Resolution +set com_maxfps $Refresh +set vid_xpos 0 +set vid_ypos 0"
+}
+
+function Get-LaunchSettings([string] $InstallDir) {
+    # Lê resolução, Hz e o modo de tela de uma instalação existente (launch-args.txt + marcador exclusive-fullscreen).
+    $file = Join-Path $InstallDir 'launch-args.txt'
+    $text = if (Test-Path -LiteralPath $file) { Get-Content -Raw -LiteralPath $file } else { '' }
+    $res = if ($text -match 'r_mode\s+(\d+x\d+)') { $Matches[1] } else { $null }
+    $hz = if ($text -match 'com_maxfps\s+(\d+)') { [int]$Matches[1] } else { 0 }
+    return @{ Resolution = $res; Refresh = $hz; Exclusive = (Test-Path -LiteralPath (Join-Path $InstallDir 'exclusive-fullscreen')) }
+}
+
+# O iniciador roda pelo conhost --headless: sem janela de console, mesmo com o Windows Terminal como terminal padrão
+# (ele ignora o -WindowStyle Hidden do PowerShell e mostrava uma janela preta atrás das janelas do kit).
+$Script:LauncherHost = Join-Path $env:SystemRoot 'System32\conhost.exe'
+
+function Get-LauncherArgs([string] $InstallDir, [string] $Extra) {
+    $launcher = Join-Path $InstallDir 'launch.ps1'
+    return "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$launcher`" $Extra"
+}
+
+function New-LauncherShortcut([string] $Path, [string] $InstallDir, [string] $Extra, [string] $IconPath) {
+    # Atalho .lnk que abre o iniciador sem janela de console.
+    $shell = New-Object -ComObject WScript.Shell
+    $lnk = $shell.CreateShortcut($Path)
+    $lnk.TargetPath = $Script:LauncherHost
+    $lnk.Arguments = Get-LauncherArgs $InstallDir $Extra
+    $lnk.WorkingDirectory = $InstallDir
+    if ($IconPath) { $lnk.IconLocation = "$IconPath,0" }
+    $lnk.WindowStyle = 7
+    $lnk.Save()
+}
 
 function Assert-NoSmartAppControl {
     # O Controle Inteligente de Aplicativos do Windows 11 bloqueia programas sem assinatura digital (o jogo) e deixa o
@@ -22,15 +101,15 @@ function Assert-NoSmartAppControl {
     if ($state -ne 1 -and -not $restricted) { return }
 
     Write-Host ''
-    Write-Host '==> O Controle Inteligente de Aplicativos do Windows está ligado' -ForegroundColor Yellow
-    Write-Host '    Ele bloqueia programas sem assinatura digital, como este instalador e o jogo.'
-    Write-Host '    O Windows não permite exceção para um programa só; para jogar, ele precisa ficar desligado.'
-    Write-Host '    O antivírus do Windows (Defender) continua ligado.'
+    Write-Host ('==> ' + (L 'sac.heading')) -ForegroundColor Yellow
+    Write-Host ('    ' + (L 'sac.l1'))
+    Write-Host ('    ' + (L 'sac.l2'))
+    Write-Host ('    ' + (L 'sac.l3'))
     Write-Host ''
-    Write-Host '    1. Na tela que vai abrir, escolha "Desativado" e confirme se o Windows perguntar.'
-    Write-Host '    2. Rode o install de novo.'
+    Write-Host ('    ' + (L 'sac.l4'))
+    Write-Host ('    ' + (L 'sac.l5'))
     Write-Host ''
-    Read-Host '    Aperte Enter para abrir a tela do Controle Inteligente de Aplicativos' | Out-Null
+    Read-Host ('    ' + (L 'sac.enter')) | Out-Null
     Start-Process 'windowsdefender://smartapp'
     exit 1
 }
@@ -155,12 +234,12 @@ function Test-SteamRunning { return [bool](Get-Process -Name steam -ErrorAction 
 function Stop-SteamClient([string] $steamRoot, [switch] $Yes) {
     if (-not (Test-SteamRunning)) { return $false }
     if (-not $Yes) {
-        $a = Read-Host '    O Steam precisa fechar por alguns segundos para salvar os atalhos. Fechar agora? (S/n)'
-        if ($a -and $a -notmatch '^[sSyY]') { throw 'Cancelado: feche o Steam e rode de novo, ou use -NoSteam.' }
+        $a = Read-Host ('    ' + (L 'steam.close'))
+        if ($a -and $a -notmatch '^[sSyY]') { throw (L 'steam.cancelled') }
     }
     Start-Process -FilePath (Join-Path $steamRoot 'steam.exe') -ArgumentList '-shutdown'
     for ($i = 0; $i -lt 60 -and (Test-SteamRunning); $i++) { Start-Sleep -Seconds 1 }
-    if (Test-SteamRunning) { throw 'O Steam não fechou. Feche pelo menu Steam > Sair e rode de novo.' }
+    if (Test-SteamRunning) { throw (L 'steam.stuck') }
     return $true
 }
 
@@ -169,7 +248,7 @@ function Start-SteamClient([string] $steamRoot) {
     # ele derruba a janela do instalador, e a pessoa não vê o fim nem os erros.
     $exe = Join-Path $steamRoot 'steam.exe'
     $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "`"$exe`""; CurrentDirectory = $steamRoot }
-    if ($r.ReturnValue -ne 0) { Write-Warn2 "não consegui reabrir o Steam (código $($r.ReturnValue)); abra pelo menu Iniciar" }
+    if ($r.ReturnValue -ne 0) { Write-Warn2 (L 'steam.noreopen' $r.ReturnValue) }
 }
 
 function Remove-Junction([string] $path) {
