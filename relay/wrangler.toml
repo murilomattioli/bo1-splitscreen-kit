@@ -1,0 +1,13 @@
+name = "bo1-kit-reports"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+# Contadores do limite de envios. Criado com "wrangler kv namespace create LIMITS".
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "cb9428c4bc7c467898355b07d217db69"
+
+# A chave do GitHub (só "Issues: Read and write" neste repositório) fica fora do código:
+#   wrangler secret put GITHUB_TOKEN
