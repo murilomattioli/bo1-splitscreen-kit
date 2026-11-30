@@ -9,6 +9,7 @@
   - A atualização troca só os arquivos do kit (install.ps1 -Update); não mexe no Steam nem nos atalhos.
   - Espera o jogo fechar, para o Steam manter o jogo "em execução" (Steam Input e sobreposição).
   - -Join: pergunta o IP do host (lembra o último) e abre o jogo já entrando na partida, sem console.
+  - Com o jogo aberto, F6 mostra o mesmo painel por cima do jogo; o jogo conecta lendo kit-command.txt (patch 0003).
   - -ShowIp: mostra o IP do Radmin VPN de quem vai hospedar e copia.
   - -Report: janela para descrever o problema e enviar o relatório com os logs (sem dados pessoais).
   - Ao fechar o jogo: se fechou com erro, oferece o relatório; se não, de vez em quando agradece e pede feedback.
@@ -156,7 +157,7 @@ function Read-HostAddress {
         IconPath = $icon; Title = (L 'join.title'); Heading = (L 'join.heading'); Text = (L 'join.text')
         InputLabel = (L 'join.label'); InputText = $initial; Placeholder = (L 'join.placeholder')
         PasteButton = $true; PasteLabel = (L 'join.paste'); PasteFilter = { param($t) $ip = Get-IpFromText $t; if ($ip) { $ip } else { $t } }
-        Busy = (L 'join.searching'); Hint = (L 'join.hint'); Buttons = @((L 'join.go'), (L 'common.cancel'))
+        Busy = (L 'join.searching'); Hint = ((L 'join.hint') + ' ' + (L 'join.hotkey')); Buttons = @((L 'join.go'), (L 'common.cancel'))
         Validate = {
             param($v)
             $ip = Get-IpFromText $v
@@ -394,6 +395,42 @@ function Show-AfterGame($process, [datetime] $started) {
     }
 }
 
+function Test-SteamRefreshNeeded {
+    # As entradas do kit no Steam estão num formato antigo (nome, alvo ou lista)? Só se o kit já está no Steam.
+    if (Test-Path -LiteralPath (Join-Path $dir 'nosteamrefresh')) { return $false }
+    if (-not (Test-Path -LiteralPath (Join-Path $dir 'setup\install.ps1'))) { return $false }
+    $stamp = Join-Path $dir 'steam-layout.txt'
+    if ((Test-Path -LiteralPath $stamp) -and (Get-Content -Raw -LiteralPath $stamp).Trim() -eq "$Script:SteamLayout $Script:KitLanguage") { return $false }
+    $later = Join-Path $dir 'steam-refresh-later.txt'
+    if (Test-Path -LiteralPath $later) {
+        $when = [datetime]::MinValue
+        if ([datetime]::TryParse((Get-Content -Raw -LiteralPath $later).Trim(), [ref]$when) -and ((Get-Date) - $when).TotalDays -lt 7) { return $false }
+    }
+    $key = Get-ItemProperty -Path 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue
+    if (-not $key -or -not $key.SteamPath) { return $false }
+    $latin1 = [Text.Encoding]::GetEncoding(28591)
+    foreach ($vdf in Get-ChildItem -Path (Join-Path $key.SteamPath 'userdata\*\config\shortcuts.vdf') -ErrorAction SilentlyContinue) {
+        if ($latin1.GetString([IO.File]::ReadAllBytes($vdf.FullName)).Contains('(OpenBLOPS)')) { return $true }
+    }
+    return $false
+}
+
+function Show-SteamRefresh {
+    # Depois do jogo: oferece refazer as entradas do Steam. O Steam fecha e reabre, então roda num processo à parte
+    # (via WMI, fora da árvore de processos do Steam), sem console; o próprio instalador mostra o resultado.
+    if (-not (Test-SteamRefreshNeeded)) { return }
+    $r = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading (L 'steam.refresh.heading') -Text (L 'steam.refresh.text') `
+        -Buttons (L 'steam.refresh.go'), (L 'common.later')
+    if ($r.Index -ne 0) {
+        Set-Content -LiteralPath (Join-Path $dir 'steam-refresh-later.txt') -Value (Get-Date -Format 's') -Encoding ASCII
+        Write-Log 'atualização da biblioteca do Steam adiada'
+        return
+    }
+    $installer = Join-Path $dir 'setup\install.ps1'
+    $cmd = "`"$(Join-Path $env:SystemRoot 'System32\conhost.exe')`" --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$installer`" -SteamRefresh -Yes -InstallDir `"$dir`""
+    $p = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd; CurrentDirectory = $dir }
+    Write-Log "atualização da biblioteca do Steam iniciada (código $($p.ReturnValue))"
+}
 
 if ($ShowIp) { Show-MyIp; exit 0 }
 if ($Report) { Show-ReportDialog $null; exit 0 }
@@ -465,6 +502,40 @@ $process = if ($gameArgs) {
 } else {
     Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
 }
+# Enquanto o jogo roda: F6 abre o painel de IPs por cima do jogo e manda o jogo conectar, sem console nem reinício.
+$Script:GameProcess = $process
+$Script:PanelOpen = $false
+$hotkey = $null
+try {
+    $hotkey = New-Object Bo1KitUi.HotkeyWindow -ArgumentList 0, 0x75   # F6
+    if (-not $hotkey.Registered) { Write-Log 'F6 já está em uso por outro programa; o painel dentro do jogo fica desligado' }
+    $hotkey.add_Pressed({
+        if ($Script:PanelOpen) { return }
+        $Script:PanelOpen = $true
+        try {
+            $address = Read-HostAddress
+            if ($address) {
+                # grava num arquivo temporário e renomeia, para o jogo nunca ler o comando pela metade
+                $cmdFile = Join-Path $dir 'kit-command.txt'
+                $tmpFile = "$cmdFile.tmp"
+                Set-Content -LiteralPath $tmpFile -Value "set onlinegame 0;set systemlink 1;connect $address" -Encoding ASCII
+                Move-Item -LiteralPath $tmpFile -Destination $cmdFile -Force
+                Write-Log "painel do jogo: entrando na partida em $address"
+            }
+        } catch { Write-Log "painel do jogo falhou: $($_.Exception.Message)" }
+        finally {
+            $Script:PanelOpen = $false
+            try { $Script:GameProcess.Refresh(); [void][Bo1KitUi.Native]::SetForegroundWindow($Script:GameProcess.MainWindowHandle) } catch { }
+        }
+    })
+} catch { Write-Log "tecla F6 indisponível: $($_.Exception.Message)" }
+$watch = New-Object System.Windows.Forms.Timer
+$watch.Interval = 500
+$watch.add_Tick({ if ($Script:GameProcess.HasExited -and -not $Script:PanelOpen) { $watch.Stop(); [System.Windows.Forms.Application]::ExitThread() } })
+$watch.Start()
+[System.Windows.Forms.Application]::Run()
+if ($hotkey) { $hotkey.Dispose() }
 $process.WaitForExit()
 
 try { Show-AfterGame $process $started } catch { Write-Log "janela pós-jogo falhou: $($_.Exception.Message)" }
+try { Show-SteamRefresh } catch { Write-Log "atualização do Steam falhou: $($_.Exception.Message)" }

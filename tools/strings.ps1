@@ -4,6 +4,10 @@
   substituídos pelos argumentos. Falta de tradução cai no inglês.
 #>
 
+# Versão do formato das entradas do kit no Steam. Mudou o nome, o alvo ou a lista de entradas? Some 1: o iniciador
+# oferece refazer a biblioteca do Steam (install.ps1 -SteamRefresh) em quem tem o formato antigo.
+$Script:SteamLayout = 2
+
 $Script:KitLanguages = [ordered]@{ 'en' = 'English'; 'pt-BR' = 'Português (Brasil)'; 'es' = 'Español' }
 
 $Script:KitStrings = @{
@@ -43,6 +47,7 @@ $Script:KitStrings = @{
     'join.invalid'        = 'That IP does not look right. The format is 26.12.34.56.'
     'join.hint'           = 'Tip: join at the start of round 1 to spawn right away. Players who join mid-round watch until the next round.'
     'join.go'             = 'Join'
+    'join.hotkey'         = 'In the game, press F6 to open this panel and switch host.'
     'sent.github'         = 'View on GitHub'
     'star.button'         = 'Give it a star'
     'report.manual.heading' = 'Just confirm it on GitHub'
@@ -110,6 +115,13 @@ $Script:KitStrings = @{
     'steam.cancelled' = 'Cancelled: close Steam and run again, or use -NoSteam.'
     'steam.stuck' = 'Steam did not close. Close it from Steam > Exit and run again.'
     'steam.noreopen' = 'could not reopen Steam (code {0}); open it from the Start menu'
+    'steam.refresh.heading' = 'Update your Steam library?'
+    'steam.refresh.text' = 'The kit changed its games in Steam: new names, a direct launcher and "Join a match". Steam closes and reopens in a few seconds to save them.'
+    'steam.refresh.go' = 'Update Steam'
+    'steam.refresh.done.heading' = 'Steam library updated'
+    'steam.refresh.done.text' = 'Zombies, Multiplayer and Join a match are in your Steam library. The Desktop shortcuts were updated too.'
+    'steam.refresh.fail.heading' = 'Could not update the Steam library'
+    'steam.refresh.fail.text' = 'Run install from the kit folder to update it. Details: {0}'
     'warn' = 'WARNING'
     'sac.heading' = 'Windows Smart App Control is on'
     'sac.l1' = 'It blocks programs without a digital signature, like this installer and the game.'
@@ -162,6 +174,7 @@ $Script:KitStrings = @{
     'join.invalid'        = 'Esse IP não parece certo. O formato é 26.12.34.56.'
     'join.hint'           = 'Dica: entre no começo da rodada 1 para já nascer jogando. Quem entra no meio assiste até a próxima rodada.'
     'join.go'             = 'Entrar'
+    'join.hotkey'         = 'Dentro do jogo, aperte F6 para abrir este painel e trocar de host.'
     'sent.github'         = 'Ver no GitHub'
     'star.button'         = 'Dar uma estrela'
     'report.manual.heading' = 'Falta só confirmar no GitHub'
@@ -229,6 +242,13 @@ $Script:KitStrings = @{
     'steam.cancelled' = 'Cancelado: feche o Steam e rode de novo, ou use -NoSteam.'
     'steam.stuck' = 'O Steam não fechou. Feche pelo menu Steam > Sair e rode de novo.'
     'steam.noreopen' = 'não consegui reabrir o Steam (código {0}); abra pelo menu Iniciar'
+    'steam.refresh.heading' = 'Atualizar a biblioteca do Steam?'
+    'steam.refresh.text' = 'O kit mudou os jogos dele no Steam: nomes novos, abertura direta e o "Entrar numa partida". O Steam fecha e reabre em alguns segundos para salvar.'
+    'steam.refresh.go' = 'Atualizar o Steam'
+    'steam.refresh.done.heading' = 'Biblioteca do Steam atualizada'
+    'steam.refresh.done.text' = 'Zumbis, Multiplayer e Entrar numa partida estão na sua biblioteca do Steam. Os atalhos da Área de Trabalho também foram atualizados.'
+    'steam.refresh.fail.heading' = 'Não deu para atualizar a biblioteca do Steam'
+    'steam.refresh.fail.text' = 'Rode o install da pasta do kit para atualizar. Detalhes: {0}'
     'warn' = 'AVISO'
     'sac.heading' = 'O Controle Inteligente de Aplicativos do Windows está ligado'
     'sac.l1' = 'Ele bloqueia programas sem assinatura digital, como este instalador e o jogo.'
@@ -281,6 +301,7 @@ $Script:KitStrings = @{
     'join.invalid'        = 'Esa IP no parece correcta. El formato es 26.12.34.56.'
     'join.hint'           = 'Consejo: entra al inicio de la ronda 1 para aparecer jugando. Quien entra a mitad de ronda mira hasta la siguiente.'
     'join.go'             = 'Unirse'
+    'join.hotkey'         = 'Dentro del juego, pulsa F6 para abrir este panel y cambiar de host.'
     'sent.github'         = 'Ver en GitHub'
     'star.button'         = 'Dar una estrella'
     'report.manual.heading' = 'Solo falta confirmarlo en GitHub'
@@ -348,6 +369,13 @@ $Script:KitStrings = @{
     'steam.cancelled' = 'Cancelado: cierra Steam y ejecuta de nuevo, o usa -NoSteam.'
     'steam.stuck' = 'Steam no se cerró. Ciérralo desde Steam > Salir y ejecuta de nuevo.'
     'steam.noreopen' = 'no se pudo reabrir Steam (código {0}); ábrelo desde el menú Inicio'
+    'steam.refresh.heading' = '¿Actualizar tu biblioteca de Steam?'
+    'steam.refresh.text' = 'El kit cambió sus juegos en Steam: nombres nuevos, apertura directa y "Unirse a una partida". Steam se cierra y se vuelve a abrir en unos segundos para guardarlos.'
+    'steam.refresh.go' = 'Actualizar Steam'
+    'steam.refresh.done.heading' = 'Biblioteca de Steam actualizada'
+    'steam.refresh.done.text' = 'Zombis, Multijugador y Unirse a una partida están en tu biblioteca de Steam. Los accesos del Escritorio también se actualizaron.'
+    'steam.refresh.fail.heading' = 'No se pudo actualizar la biblioteca de Steam'
+    'steam.refresh.fail.text' = 'Ejecuta install desde la carpeta del kit para actualizarla. Detalles: {0}'
     'warn' = 'AVISO'
     'sac.heading' = 'El Control inteligente de aplicaciones de Windows está activado'
     'sac.l1' = 'Bloquea programas sin firma digital, como este instalador y el juego.'

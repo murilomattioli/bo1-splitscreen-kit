@@ -23,6 +23,24 @@ namespace Bo1KitUi {
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, string lParam);
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+        [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint vk);
+        [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+        [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    }
+
+    // Tecla de atalho global (ex.: F6 enquanto o jogo roda). Pressed dispara na thread da interface.
+    public class HotkeyWindow : NativeWindow, IDisposable {
+        public event EventHandler Pressed;
+        public readonly bool Registered;
+        public HotkeyWindow(uint modifiers, uint vk) {
+            CreateHandle(new CreateParams());
+            Registered = Native.RegisterHotKey(Handle, 1, modifiers | 0x4000, vk);   // 0x4000 = MOD_NOREPEAT
+        }
+        protected override void WndProc(ref Message m) {
+            if (m.Msg == 0x0312 && Pressed != null) Pressed(this, EventArgs.Empty);   // WM_HOTKEY
+            base.WndProc(ref m);
+        }
+        public void Dispose() { Native.UnregisterHotKey(Handle, 1); DestroyHandle(); }
     }
 
     // Cores do tema (as mesmas de $Script:KitUi) e desenhos pequenos: seta e check
