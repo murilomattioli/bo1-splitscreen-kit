@@ -8,15 +8,16 @@
 
 A versão de Xbox 360 do Black Ops tinha tela dividida; a de PC nunca teve. Este kit instala o
 [OpenBLOPS-NX](https://github.com/HDErick/OpenBLOPS-NX), uma reconstrução do Black Ops feita pela comunidade que roda nativo
-no Windows e tem tela dividida local, em cima da cópia que você já tem no Steam. Um único instalador deixa o jogo em tela
-cheia na resolução e na taxa de atualização do seu monitor, adiciona o jogo à biblioteca do Steam e cria os atalhos.
+no Windows e tem tela dividida local, em cima da cópia que você já tem no Steam. Um único instalador deixa o jogo em janela
+sem borda na resolução e na taxa de atualização do seu monitor (assim o `Alt+Tab` funciona sem travar), adiciona o jogo à
+biblioteca do Steam e cria os atalhos para tela dividida e para jogar online por IP.
 
 **Conteúdo:** [Requisitos](#-requisitos) ·
 [Instalação](#-instalação) ·
 [O Windows bloqueou o instalador](#-o-windows-bloqueou-o-instalador) ·
 [Jogar em tela dividida](#-jogar-em-tela-dividida) ·
-[Solução de problemas](#-solução-de-problemas) ·
 [Jogar online](#-jogar-online) ·
+[Solução de problemas](#-solução-de-problemas) ·
 [Avançado](#-avançado)
 
 ---
@@ -43,8 +44,13 @@ Clique com o botão direito no ZIP → **Extrair Tudo** ([ajuda](https://support
 
 ### 2. Rodar o instalador
 
-Clique duas vezes em **`install`** na pasta extraída. Se o Steam estiver aberto, o instalador pede para fechá-lo por um
-instante: digite **`S`** e aperte **`Enter`**. Quando aparecer **Pronto**, aperte qualquer tecla.
+Clique duas vezes em **`install`** na pasta extraída. Escolha o idioma (**English**, **Português (Brasil)** ou
+**Español**) e clique em **Continuar**.
+
+<img src="docs/img/lang-pt-BR.png" alt="Janela de escolha de idioma com Português (Brasil), English e Español" width="420">
+
+Se o Steam estiver aberto, o instalador pede para fechá-lo por um instante: digite **`S`** e aperte **`Enter`**. Quando
+aparecer **Pronto**, aperte qualquer tecla.
 
 <img src="docs/img/installer.png" alt="A janela do instalador depois de uma instalação concluída" width="760">
 
@@ -53,10 +59,12 @@ instante: digite **`S`** e aperte **`Enter`**. Quando aparecer **Pronto**, apert
 
 ### 3. Abrir o jogo
 
-Use os atalhos novos na Área de Trabalho ou no Menu Iniciar, ou ache o jogo na biblioteca do Steam:
+Use **Black Ops Zumbis**, **Black Ops Multiplayer** ou **Black Ops - Entrar numa partida** na Área de Trabalho, na
+biblioteca do Steam ou em **Menu Iniciar → Black Ops (OpenBLOPS)** (que também traz **Black Ops - Meu IP** e
+**Black Ops - Reportar problema**):
 
 <img src="docs/img/shortcuts.png" alt="Atalhos Black Ops Multiplayer e Black Ops Zumbis" height="120"> &nbsp;
-<img src="docs/img/steam-library.png" alt="Os dois jogos na biblioteca do Steam" width="420">
+<img src="docs/img/steam-library.png" alt="Os jogos na biblioteca do Steam" width="420">
 
 Na primeira vez, o Firewall do Windows pergunta sobre o acesso à rede. Clique em **Permitir** (necessário para jogar online).
 
@@ -64,9 +72,11 @@ Na primeira vez, o Firewall do Windows pergunta sobre o acesso à rede. Clique e
 
 ### 4. Atualizações
 
-Os atalhos abrem primeiro um pequeno iniciador. Quando sai uma versão nova do kit, ele pergunta se quer atualizar:
-responda **Sim** e o jogo abre logo em seguida. Sem internet, o jogo só abre. Instalações anteriores à v1.2.0 precisam
-rodar o `install` mais uma vez para ganhar o iniciador.
+Os atalhos abrem primeiro um pequeno iniciador. Quando sai uma versão nova do kit, ele pergunta se quer atualizar: clique
+em **Atualizar e jogar** e o jogo abre logo em seguida. Sem internet, o jogo só abre. Instalações anteriores à v1.2.0
+precisam rodar o `install` mais uma vez para ganhar o iniciador.
+
+<img src="docs/img/update-pt-BR.png" alt="Janela de atualização: Tem versão nova do kit, com os botões Agora não e Atualizar e jogar" width="420">
 
 ---
 
@@ -110,6 +120,71 @@ Se o instalador chegar a rodar com o Controle inteligente ligado, ele mostra est
 
 ---
 
+## 🌍 Jogar online
+
+Cada jogador precisa do próprio PC com o kit instalado, e **todos precisam da mesma versão do kit**
+(compare o [`VERSION.txt`](VERSION.txt)). A conexão é pelo IP, pela internet ou por uma rede local virtual como o
+[Radmin VPN](https://www.radmin-vpn.com/). O **SERVER BROWSER** fica vazio nesta compilação: ele precisa de um servidor da
+comunidade, e nenhum está configurado.
+
+1. **Todos:** instalam o Radmin VPN e entram na mesma rede.
+2. **Quem hospeda:**
+   - Abre **Black Ops Zumbis** → **ZOMBIES** → **Online** → **HOST MATCH - ZOMBIES** (ou **HOST MATCH** no multiplayer),
+     escolhe o mapa e inicia. Pode ignorar qualquer aviso de "directory".
+   - Abre **Menu Iniciar → Black Ops (OpenBLOPS) → Black Ops - Meu IP**. Ele mostra e já copia o seu IP do Radmin para
+     mandar aos amigos.
+
+   <img src="docs/img/my-ip-pt-BR.png" alt="Janela Black Ops - Meu IP mostrando o IP do host pronto para compartilhar" width="420">
+
+3. **Quem vai entrar:**
+   - Abre **Black Ops - Entrar numa partida** (na Área de Trabalho, no Steam ou no Menu Iniciar).
+   - Cole ou digite o IP de quem criou a partida (ou escolha um da lista de IPs recentes). O botão **Colar** extrai o IP
+     mesmo dentro de uma frase, e o **×** remove um IP salvo. Clique em **Entrar**.
+
+   <img src="docs/img/join-pt-BR.png" alt="Janela Entrar numa partida com o campo IP do host, remover, colar e IPs recentes" width="420"> &nbsp;
+   <img src="docs/img/join-pt-BR-open.png" alt="Janela Entrar numa partida com a lista de IPs recentes aberta mostrando as datas" width="420">
+
+   O jogo abre e entra sozinho na partida assim que o menu principal carrega. Não precisa do console, nem de ir antes ao
+   lobby ou ao **FIND MATCH**.
+
+   **IP errado ou partida ainda não criada?** Antes de abrir o jogo, o iniciador confere se alguma partida responde
+   naquele IP. Se não responder, ele avisa em vermelho e deixa a janela aberta para você corrigir o IP. Clique em
+   **Entrar** de novo para tentar mesmo assim.
+
+   <img src="docs/img/notfound-pt-BR.png" alt="Janela Entrar numa partida mostrando em vermelho: Nenhuma partida respondeu neste IP" width="420">
+
+   **Trocar de host:** feche o jogo e abra o **Black Ops - Entrar numa partida** de novo, ou use o comando do console
+   abaixo sem fechar o jogo.
+
+> Dica: entre no começo da rodada 1 para já nascer na rodada 2. Quem entra no meio assiste até a próxima rodada.
+
+<details>
+<summary><b>🔌 Não consigo conectar (ou quero trocar de host sem fechar o jogo)</b></summary>
+
+- Teste o Radmin no PC de quem vai entrar (troque o IP):
+
+  ```powershell
+  ping 26.0.0.1
+  ```
+
+- No PC de quem hospeda, o Firewall do Windows precisa liberar o `openblops.exe` (o **Permitir** da primeira vez que o jogo
+  abriu). Use o mesmo jogo dos dois lados: zumbis com zumbis, multiplayer com multiplayer.
+- **Trocar de host sem reiniciar o jogo:** se o jogo já estiver aberto, abra o console com a tecla **abaixo do `Esc`**
+  (à esquerda do `1`; no teclado brasileiro, a das aspas `'`) e rode os três comandos numa linha só (troque pelo IP):
+
+  ```text
+  set onlinegame 0; set systemlink 1; connect 26.0.0.1:3074
+  ```
+
+  Se a partida tiver senha, rode antes `password <a senha>`.
+
+</details>
+
+**Mesma conta do Steam em dois PCs:** o Steam deixa só um computador por vez abrir jogos de uma conta. No segundo PC, abra
+pelo **Menu Iniciar → Black Ops (OpenBLOPS)**, que inicia o jogo direto, sem passar pelo Steam.
+
+---
+
 ## 🆘 Solução de problemas
 
 <details>
@@ -121,6 +196,53 @@ Se o instalador chegar a rodar com o Controle inteligente ligado, ele mostra est
   No Steam, abra **Configurações → Controle** e ative o suporte ao seu tipo de controle. Para trocar os botões, clique com o
   botão direito no jogo na biblioteca → **Gerenciar → Disposição do controle** (*Controller layout*), ou aperte
   **`Shift`+`Tab`** dentro do jogo.
+
+</details>
+
+<details>
+<summary><b>💥 O jogo trava com Alt+Tab</b></summary>
+
+Desde a v1.3.0 o jogo roda numa janela sem borda, e o `Alt+Tab` não derruba mais o jogo. Instalações anteriores à
+v1.3.0 (ou feitas com `-ExclusiveFullscreen`) ainda usam tela cheia exclusiva: atualize pelo iniciador ou rode o
+`install` de novo sem essa opção.
+
+</details>
+
+<details>
+<summary><b>⬛ Tela preta depois que a partida acaba</b></summary>
+
+É um problema conhecido desta versão no jogo online: quando todos caem, o servidor reinicia o mapa e quem entrou pode
+ficar em "Waiting for server to load new map..." enquanto o host vê a tela preta. Feche o jogo nos dois PCs e crie uma
+partida nova. Para evitar, entre no começo da rodada 1, para o host não ficar sozinho.
+
+</details>
+
+<details>
+<summary><b>🐛 O jogo fechou com erro ou quero reportar um problema</b></summary>
+
+Se o jogo fechar com erro, o iniciador pergunta se você quer enviar um relatório com os logs do jogo. O seu nome de
+usuário do Windows, o nome do PC e parte dos IPs são removidos automaticamente. Não precisa de conta no GitHub: o
+relatório vira uma [issue](https://github.com/murilomattioli/bo1-splitscreen-kit/issues) com um clique. Se o envio
+falhar, o kit salva um `.zip` dos logs na Área de Trabalho e abre o formulário do GitHub já preenchido.
+
+<img src="docs/img/crash-pt-BR.png" alt="Janela de relatório de erro com descrição opcional e aviso de privacidade" width="420"> &nbsp;
+<img src="docs/img/thanks-pt-BR.png" alt="Janela pós-jogo com opções para dar estrela no GitHub ou reportar problema" width="420">
+
+Você também pode abrir **Menu Iniciar → Black Ops (OpenBLOPS) → Black Ops - Reportar problema** a qualquer momento.
+
+</details>
+
+<details>
+<summary><b>🌐 Como trocar o idioma do kit?</b></summary>
+
+Rode o `install` de novo com `-Language`, ou apague o arquivo `language.txt` dentro de `%LOCALAPPDATA%\OpenBLOPS-BO1`
+para o iniciador perguntar de novo na próxima abertura:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Language pt-BR
+```
+
+Valores aceitos: `en`, `pt-BR`, `es`.
 
 </details>
 
@@ -159,7 +281,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Resolution 2560x1440 -Re
 
 Cole isto na barra de endereço do Explorador de Arquivos:
 
-```
+```text
 %LOCALAPPDATA%\OpenBLOPS-BO1
 ```
 
@@ -180,45 +302,6 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
 
 ---
 
-## 🌍 Jogar online
-
-Cada jogador precisa do próprio PC com o kit instalado, e **todos precisam da mesma versão do kit**
-(compare o [`VERSION.txt`](VERSION.txt)). A conexão é pelo IP, pela internet ou por uma rede local virtual como o
-[Radmin VPN](https://www.radmin-vpn.com/). O **SERVER BROWSER** fica vazio nesta compilação: ele precisa de um servidor da
-comunidade, e nenhum está configurado.
-
-1. **Todos:** instalam o Radmin VPN e entram na mesma rede.
-2. **Quem hospeda:** abre **Black Ops Zumbis** → **ZOMBIES** → **Online** → **HOST MATCH - ZOMBIES** (ou **HOST MATCH**
-   no multiplayer), escolhe o mapa e inicia. Pode ignorar qualquer aviso de "directory".
-3. **Os outros:** abrem o mesmo jogo, ficam no menu principal, abrem o console com a tecla **abaixo do `Esc`** (à esquerda
-   do `1`; no teclado brasileiro, a das aspas `'`) e digitam o IP do Radmin de quem hospeda:
-
-   ```text
-   connect 26.0.0.1:3074
-   ```
-
-   Troque `26.0.0.1` pelo IP que o Radmin mostra ao lado do nome de quem hospeda. Se a partida tiver senha, digite antes
-   `password <a senha>`.
-
-<details>
-<summary><b>🔌 Não consigo conectar</b></summary>
-
-- Teste o Radmin no PC de quem vai entrar (troque o IP):
-
-  ```powershell
-  ping 26.0.0.1
-  ```
-
-- No PC de quem hospeda, o Firewall do Windows precisa liberar o `openblops.exe` (o **Permitir** da primeira vez que o jogo
-  abriu). Use o mesmo jogo dos dois lados: zumbis com zumbis, multiplayer com multiplayer.
-
-</details>
-
-**Mesma conta do Steam em dois PCs:** o Steam deixa só um computador por vez abrir jogos de uma conta. No segundo PC, abra
-pelo **Menu Iniciar → Black Ops (OpenBLOPS)**, que inicia o jogo direto, sem passar pelo Steam.
-
----
-
 ## 🔧 Avançado
 
 <details>
@@ -229,25 +312,31 @@ pelo **Menu Iniciar → Black Ops (OpenBLOPS)**, que inicia o jogo direto, sem p
 - Acha o Black Ops em qualquer disco (bibliotecas do Steam, depois pastas comuns do Steam; uma janela para escolher a
   pasta se as duas falharem) e instala em `%LOCALAPPDATA%\OpenBLOPS-BO1`.
   `main` e `zone` são links para a pasta do jogo, que nunca é copiada nem alterada.
-- Tela cheia na resolução e na taxa de atualização do monitor principal, com o limite de FPS igual à taxa de atualização.
+- Abre em janela sem borda (`r_noBorder 1`) na resolução e na taxa de atualização do monitor principal, com o limite de
+  FPS igual à taxa de atualização, para o `Alt+Tab` não derrubar o jogo. Use `-ExclusiveFullscreen` para tela cheia exclusiva.
 - Gera o ícone e a logo de tela dividida na hora da instalação, a partir do ícone do `BlackOps.exe` e da arte que o Steam já
   guarda do jogo. Nenhum arquivo do jogo fica neste repositório; `docs/img` só tem as capturas usadas aqui.
-- Adiciona os dois executáveis ao Steam como jogos fora da Steam (capa, banner, logo, ícone) e antes faz backup do
-  `shortcuts.vdf` em `backup\`. O Steam é fechado e reaberto para isso.
+- Adiciona **Black Ops Zumbis**, **Black Ops Multiplayer** e **Black Ops - Entrar numa partida** ao Steam como jogos fora
+  da Steam (capa, banner, logo, ícone) e antes faz backup do `shortcuts.vdf` em `backup\`. O Steam é fechado e reaberto para isso.
 - Todos os atalhos abrem o `launch.ps1`, que consulta a release mais recente no GitHub, oferece a atualização
-  (`install.ps1 -Update` troca só os arquivos do kit, sem mexer no Steam nem nos atalhos) e então abre o jogo e espera
-  ele fechar. Os atalhos do Menu Iniciar abrem direto; os da Área de Trabalho abrem pelo Steam (para o Steam Input).
-- Para desligar a verificação de atualização, crie um arquivo vazio chamado `noupdate` em
-  `%LOCALAPPDATA%\OpenBLOPS-BO1`. O resultado das atualizações fica no `update.log`, na mesma pasta.
+  (`install.ps1 -Update` troca só os arquivos do kit, sem mexer no Steam nem nos atalhos), testa o host no `-Join`, abre o
+  jogo e espera ele fechar. Os atalhos do Menu Iniciar abrem direto; os da Área de Trabalho abrem pelo Steam (para o Steam Input).
+- Arquivos opcionais em `%LOCALAPPDATA%\OpenBLOPS-BO1`: `noupdate` (desliga verificação de atualização), `noreport`
+  (desliga perguntas pós-jogo), `autoreport` (envia relatórios de crash sem perguntar), `nofeedback` (desliga a janela de
+  feedback). O resultado das atualizações fica em `update.log`, os IPs recentes em `hosts.txt` e o idioma em `language.txt`.
+- Os relatórios de crash passam por um pequeno Cloudflare Worker ([`relay\`](relay)), que guarda a chave do GitHub; por
+  isso nenhuma chave vai no kit. Ele só aceita relatórios no formato do kit, até 3 por hora por endereço.
 
 **Opções**
 
 | Opção | Efeito |
 |---|---|
+| `-Language en\|pt-BR\|es` | Define o idioma do kit e dos atalhos sem perguntar |
 | `-GameDir "<caminho>"` | Usa esta pasta do jogo em vez de procurar |
 | `-InstallDir "<caminho>"` | Pasta de instalação (padrão `%LOCALAPPDATA%\OpenBLOPS-BO1`) |
-| `-Resolution 1920x1080` | Resolução da tela cheia (padrão: monitor principal) |
+| `-Resolution 1920x1080` | Resolução da janela (padrão: monitor principal) |
 | `-Refresh 165` | Taxa de atualização e limite de FPS (padrão: monitor principal) |
+| `-ExclusiveFullscreen` | Usa a tela cheia exclusiva original em vez da janela sem borda |
 | `-NoSteam` | Não mexe no Steam; os atalhos da Área de Trabalho abrem direto |
 | `-Yes` | Fecha o Steam sem perguntar |
 
@@ -258,8 +347,8 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoSteam -Yes
 **Recompilar os executáveis**
 
 `bin\` tem os executáveis compilados; o [`VERSION.txt`](VERSION.txt) mostra o commit de origem, os patches do kit e o
-SHA-256 de cada um. A pasta [`patches\`](patches) tem as correções do kit sobre o projeto original (hoje: entrar numa
-partida de zumbis não trava mais quando as informações do host vêm sem um `com_maxclients` válido); o
+SHA-256 de cada um. A pasta [`patches\`](patches) tem as correções do kit sobre o projeto original
+(`0001-cgame-fallback-for-missing-com_maxclients.patch` e `0002-borderless-window-r_noBorder.patch`); o
 `build-from-source.ps1` aplica todas, em ordem.
 Para recompilar, você precisa do [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/pt-br/downloads/) com
 a carga de trabalho de C++, e do git:

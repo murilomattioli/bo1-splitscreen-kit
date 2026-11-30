@@ -8,15 +8,16 @@
 
 The Xbox 360 version of Black Ops had split-screen; the PC version never did. This kit installs
 [OpenBLOPS-NX](https://github.com/HDErick/OpenBLOPS-NX), a community rebuild of Black Ops that runs natively on Windows and
-adds local split-screen, on top of the copy you already own on Steam. One installer sets up fullscreen at your monitor's
-resolution and refresh rate, adds the game to your Steam library and creates shortcuts.
+adds local split-screen, on top of the copy you already own on Steam. One installer sets up a borderless window at your
+monitor's resolution and refresh rate (so `Alt+Tab` works without crashing), adds the game to your Steam library and
+creates shortcuts for split-screen and direct IP online play.
 
 **Contents:** [Requirements](#-requirements) ·
 [Install](#-install) ·
 [Windows blocked the installer](#-windows-blocked-the-installer) ·
 [Play split-screen](#-play-split-screen) ·
-[Troubleshooting](#-troubleshooting) ·
 [Online play](#-online-play) ·
+[Troubleshooting](#-troubleshooting) ·
 [Advanced](#-advanced)
 
 ---
@@ -43,8 +44,13 @@ Right-click the ZIP → **Extract All** ([help](https://support.microsoft.com/en
 
 ### 2. Run the installer
 
-Double-click **`install`** in the extracted folder. If Steam is open, the installer asks (in Portuguese) to close it for a
-moment: type **`S`** and press **`Enter`**. When **Pronto** ("done") appears, press any key.
+Double-click **`install`** in the extracted folder. Choose your language (**English**, **Português (Brasil)** or
+**Español**) and click **Continue**.
+
+<img src="docs/img/lang-en.png" alt="Language selection dialog with English, Português (Brasil) and Español" width="420">
+
+If Steam is open, the installer asks to close it for a moment: type **`Y`** and press **`Enter`**. When **Done**
+appears, press any key.
 
 <img src="docs/img/installer.png" alt="The installer window after a successful install" width="760">
 
@@ -53,10 +59,12 @@ moment: type **`S`** and press **`Enter`**. When **Pronto** ("done") appears, pr
 
 ### 3. Open the game
 
-Use the new shortcuts on the Desktop or in the Start menu, or find the game in your Steam library:
+Use **Black Ops Zombies**, **Black Ops Multiplayer** or **Black Ops - Join a match** on the Desktop, in your Steam
+library, or in **Start menu → Black Ops (OpenBLOPS)** (which also includes **Black Ops - My IP** and
+**Black Ops - Report a problem**):
 
 <img src="docs/img/shortcuts.png" alt="Black Ops Multiplayer and Black Ops Zumbis shortcuts" height="120"> &nbsp;
-<img src="docs/img/steam-library.png" alt="The two games in the Steam library" width="420">
+<img src="docs/img/steam-library.png" alt="The games in the Steam library" width="420">
 
 The first time, Windows Firewall asks about network access. Click **Allow** (needed for online play).
 
@@ -64,9 +72,11 @@ The first time, Windows Firewall asks about network access. Click **Allow** (nee
 
 ### 4. Updates
 
-The shortcuts open a small launcher first. When a new kit release is out, it asks whether to update: answer **Yes** and
-the game opens right after. Without internet the game just opens. Installs older than v1.2.0 need to run `install` once
-more to get the launcher.
+The shortcuts open a small launcher first. When a new kit release is out, it asks whether to update: click
+**Update and play** and the game opens right after. Without internet the game just opens. Installs older than v1.2.0
+need to run `install` once more to get the launcher.
+
+<img src="docs/img/update-en.png" alt="Update dialog: A new kit version is out, with Not now and Update and play buttons" width="420">
 
 ---
 
@@ -99,12 +109,76 @@ If the installer itself runs and Smart App Control is on, it shows these steps a
 ## 🧟 Play split-screen
 
 1. Connect **two controllers**: the first is player 1, the second is player 2.
-2. Open **Black Ops Zumbis** → **ZOMBIES** → **SPLIT SCREEN**, then pick a map.
+2. Open **Black Ops Zombies** → **ZOMBIES** → **SPLIT SCREEN**, then pick a map.
 
 <img src="docs/img/zombies-menu.jpg" alt="Zombies menu with the SPLIT SCREEN option highlighted" width="480">
 
 > Split-screen works in **zombies** and **multiplayer** maps, not in the campaign, and is marked as experimental in
 > OpenBLOPS-NX.
+
+---
+
+## 🌍 Online play
+
+Each player needs their own PC with the kit installed, and **everyone must use the same kit version**
+(compare [`VERSION.txt`](VERSION.txt)). Players connect by IP, over the internet or a virtual LAN such as
+[Radmin VPN](https://www.radmin-vpn.com/). The **SERVER BROWSER** stays empty in this build: it needs a community
+directory server, and none is configured.
+
+1. **All players:** install Radmin VPN and join the same network.
+2. **Host:**
+   - Open **Black Ops Zombies** → **ZOMBIES** → **Online** → **HOST MATCH - ZOMBIES** (or **HOST MATCH** in
+     multiplayer), pick a map and start. Ignore any "directory" message.
+   - Open **Start menu → Black Ops (OpenBLOPS) → Black Ops - My IP**. It displays and copies your Radmin IP so you can
+     send it to your friends.
+
+   <img src="docs/img/my-ip-en.png" alt="Black Ops - My IP dialog showing the host IP ready to share" width="420">
+
+3. **Joining players:**
+   - Open **Black Ops - Join a match** (on the Desktop, in Steam, or in the Start menu).
+   - Paste or type the host's IP (or pick one from your recent IPs list). **Paste** extracts the IP even from a full
+     message, and **×** removes a saved IP. Click **Join**.
+
+   <img src="docs/img/join-en.png" alt="Join a match dialog with the Host IP input, Remove, Paste and recent IPs button" width="420"> &nbsp;
+   <img src="docs/img/join-en-open.png" alt="Join a match dialog with the recent IPs dropdown open showing last used dates" width="420">
+
+   The game opens and joins by itself as soon as the main menu finishes loading. You don't need the console, and you
+   don't need to go to the lobby or **FIND MATCH** first.
+
+   **Wrong IP or match not created yet?** Before opening the game, the launcher checks whether a match answers at that
+   IP. If not, it says so in red and keeps the window open, so you can fix the IP. Click **Join** again to try anyway.
+
+   <img src="docs/img/notfound-en.png" alt="Join a match dialog showing in red: No match answered at this IP" width="420">
+
+   **Switching to another host:** close the game and open **Black Ops - Join a match** again, or use the console
+   command below without closing the game.
+
+> Tip: join at the start of round 1 so you spawn on round 2. Players who join mid-round spectate until the next round.
+
+<details>
+<summary><b>🔌 I can't connect (or want to switch host in-game)</b></summary>
+
+- Check the Radmin link from the joining PC (replace the IP):
+
+  ```powershell
+  ping 26.0.0.1
+  ```
+
+- On the host, Windows Firewall must allow `openblops.exe` (the **Allow** prompt on the first launch). Use the same
+  game on both sides: zombies with zombies, multiplayer with multiplayer.
+- **Switching host without restarting:** if the game is already open, open the console with the key **below `Esc`**
+  (left of `1`) and run all three commands on one line (replace the IP):
+
+  ```text
+  set onlinegame 0; set systemlink 1; connect 26.0.0.1:3074
+  ```
+
+  If the match has a password, run `password <the password>` first.
+
+</details>
+
+**Same Steam account on two PCs:** Steam lets only one computer at a time launch games from an account. On the second PC,
+launch from **Start menu → Black Ops (OpenBLOPS)**, which starts the game directly instead of through Steam.
 
 ---
 
@@ -118,6 +192,53 @@ If the installer itself runs and Smart App Control is on, it shows these steps a
 - **PlayStation, Switch or other controllers:** launch from the **Desktop** shortcut (it starts the game through Steam).
   In Steam, open **Settings → Controller** and enable support for your controller type. To remap buttons, right-click the
   game in your library → **Manage → Controller layout**, or press **`Shift`+`Tab`** in game.
+
+</details>
+
+<details>
+<summary><b>💥 The game crashes with Alt+Tab</b></summary>
+
+Since v1.3.0 the game runs in a borderless window, and `Alt+Tab` no longer crashes it. Installs older than v1.3.0 (or
+installed with `-ExclusiveFullscreen`) still use exclusive fullscreen: update through the launcher, or run `install`
+again without that option.
+
+</details>
+
+<details>
+<summary><b>⬛ Black screen after the match ends</b></summary>
+
+This is a known issue of this build in online play: when everyone is down, the server restarts the map and the
+joining player can get stuck on "Waiting for server to load new map..." while the host sees a black screen. Close the
+game on both PCs and start a new match. To avoid it, join at the start of round 1 so the host is not left alone.
+
+</details>
+
+<details>
+<summary><b>🐛 The game crashed or I want to report a problem</b></summary>
+
+If the game closes with an error, the launcher asks if you want to send a crash report with the game logs. Your Windows
+user name, PC name and part of each IP are removed automatically. No GitHub account is needed: the report becomes an
+[issue](https://github.com/murilomattioli/bo1-splitscreen-kit/issues) in one click. If sending fails, the kit saves a
+`.zip` of the logs to your Desktop and opens the GitHub form already filled in.
+
+<img src="docs/img/crash-en.png" alt="Crash report dialog with optional description and privacy notice" width="420"> &nbsp;
+<img src="docs/img/thanks-en.png" alt="Post-game feedback dialog with GitHub star and problem report options" width="420">
+
+You can also open **Start menu → Black Ops (OpenBLOPS) → Black Ops - Report a problem** anytime.
+
+</details>
+
+<details>
+<summary><b>🌐 How do I change the kit language?</b></summary>
+
+Run `install` again with `-Language`, or delete `language.txt` inside `%LOCALAPPDATA%\OpenBLOPS-BO1` so the launcher
+asks again on the next start:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Language en
+```
+
+Accepted values: `en`, `pt-BR`, `es`.
 
 </details>
 
@@ -156,7 +277,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Resolution 2560x1440 -Re
 
 Paste this into the File Explorer address bar:
 
-```
+```text
 %LOCALAPPDATA%\OpenBLOPS-BO1
 ```
 
@@ -177,45 +298,6 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
 
 ---
 
-## 🌍 Online play
-
-Each player needs their own PC with the kit installed, and **everyone must use the same kit version**
-(compare [`VERSION.txt`](VERSION.txt)). Players connect by IP, over the internet or a virtual LAN such as
-[Radmin VPN](https://www.radmin-vpn.com/). The **SERVER BROWSER** stays empty in this build: it needs a community
-directory server, and none is configured.
-
-1. **All players:** install Radmin VPN and join the same network.
-2. **Host:** open **Black Ops Zumbis** → **ZOMBIES** → **Online** → **HOST MATCH - ZOMBIES** (or **HOST MATCH** in
-   multiplayer), pick a map and start. Ignore any "directory" message.
-3. **Everyone else:** open the same game, stay in the main menu, open the console with the key **below `Esc`** (left of
-   `1`) and enter the host's Radmin IP:
-
-   ```text
-   connect 26.0.0.1:3074
-   ```
-
-   Replace `26.0.0.1` with the IP Radmin shows next to the host's name. If the match has a password, enter
-   `password <the password>` first.
-
-<details>
-<summary><b>🔌 I can't connect</b></summary>
-
-- Check the Radmin link from the joining PC (replace the IP):
-
-  ```powershell
-  ping 26.0.0.1
-  ```
-
-- On the host, Windows Firewall must allow `openblops.exe` (the **Allow** prompt on the first launch). Use the same
-  game on both sides: zombies with zombies, multiplayer with multiplayer.
-
-</details>
-
-**Same Steam account on two PCs:** Steam lets only one computer at a time launch games from an account. On the second PC,
-launch from **Start menu → Black Ops (OpenBLOPS)**, which starts the game directly instead of through Steam.
-
----
-
 ## 🔧 Advanced
 
 <details>
@@ -223,28 +305,33 @@ launch from **Start menu → Black Ops (OpenBLOPS)**, which starts the game dire
 
 **What it does**
 
-- Finds Black Ops on any drive (Steam libraries, then common Steam folders; a folder picker if both fail) and installs to `%LOCALAPPDATA%\OpenBLOPS-BO1`.
-  `main` and `zone` are junctions to the game folder, which is never copied or modified.
-- Fullscreen at the primary monitor's resolution and refresh rate, with the FPS cap set to the refresh rate.
+- Finds Black Ops on any drive (Steam libraries, then common Steam folders; a folder picker if both fail) and installs to
+  `%LOCALAPPDATA%\OpenBLOPS-BO1`. `main` and `zone` are junctions to the game folder, which is never copied or modified.
+- Starts in a borderless window (`r_noBorder 1`) at the primary monitor's resolution and refresh rate, with the FPS cap
+  set to the refresh rate, so `Alt+Tab` does not lose the D3D device. Pass `-ExclusiveFullscreen` for exclusive fullscreen.
 - Generates the split-screen icon and logo at install time from the `BlackOps.exe` icon and the artwork Steam already
   caches for the game. No game files are stored in this repository; `docs/img` only holds the screenshots used here.
-- Adds both executables to Steam as non-Steam games (capsule, hero, logo, icon) and backs up `shortcuts.vdf` to
-  `backup\` first. Steam is closed and reopened for this.
+- Adds **Black Ops Zombies**, **Black Ops Multiplayer** and **Black Ops - Join a match** to Steam as non-Steam games
+  (capsule, hero, logo, icon) and backs up `shortcuts.vdf` to `backup\` first. Steam is closed and reopened for this.
 - All shortcuts start `launch.ps1`, which checks the latest GitHub release, offers the update (`install.ps1 -Update`
-  swaps only the kit files, without touching Steam or the shortcuts) and then starts the game and waits for it. Start
-  menu shortcuts launch directly; Desktop shortcuts launch through Steam (for Steam Input).
-- To turn off the update check, create an empty file named `noupdate` in `%LOCALAPPDATA%\OpenBLOPS-BO1`. Update
-  results go to `update.log` in the same folder.
-- Installer messages are in Brazilian Portuguese.
+  swaps only the kit files, without touching Steam or the shortcuts), probes the host on `-Join`, starts the game and
+  waits for it. Start menu shortcuts launch directly; Desktop shortcuts launch through Steam (for Steam Input).
+- Optional marker files in `%LOCALAPPDATA%\OpenBLOPS-BO1`: `noupdate` (disables update checks), `noreport` (disables
+  post-game prompts), `autoreport` (sends crash reports automatically), `nofeedback` (disables the feedback prompt).
+  Update and launcher logs go to `update.log`, saved recent IPs to `hosts.txt`, and chosen language to `language.txt`.
+- Crash reports go through a small Cloudflare Worker ([`relay\`](relay)) that holds the GitHub key, so no key ships in
+  the kit. It accepts only reports in the kit's format, up to 3 per hour per address.
 
 **Options**
 
 | Option | Effect |
 |---|---|
+| `-Language en\|pt-BR\|es` | Set kit and shortcut language without prompting |
 | `-GameDir "<path>"` | Use this game folder instead of searching for it |
 | `-InstallDir "<path>"` | Install location (default `%LOCALAPPDATA%\OpenBLOPS-BO1`) |
-| `-Resolution 1920x1080` | Fullscreen resolution (default: primary monitor) |
+| `-Resolution 1920x1080` | Window resolution (default: primary monitor) |
 | `-Refresh 165` | Refresh rate and FPS cap (default: primary monitor) |
+| `-ExclusiveFullscreen` | Use original exclusive fullscreen instead of borderless window |
 | `-NoSteam` | Leave Steam untouched; Desktop shortcuts launch directly |
 | `-Yes` | Close Steam without asking |
 
@@ -255,8 +342,8 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoSteam -Yes
 **Rebuilding the binaries**
 
 `bin\` contains the compiled executables; [`VERSION.txt`](VERSION.txt) lists the upstream commit, the kit's patches and the
-SHA-256 of each. [`patches\`](patches) holds the kit's fixes on top of upstream (currently: joining a Zombies match no
-longer crashes when the host's server info has no valid `com_maxclients`); `build-from-source.ps1` applies them in order.
+SHA-256 of each. [`patches\`](patches) holds the kit's fixes on top of upstream (`0001-cgame-fallback-for-missing-com_maxclients.patch`
+and `0002-borderless-window-r_noBorder.patch`); `build-from-source.ps1` applies them in order.
 Rebuilding requires [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/downloads/) with the C++ workload,
 and git:
 
