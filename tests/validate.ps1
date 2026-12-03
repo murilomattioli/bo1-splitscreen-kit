@@ -7,7 +7,7 @@
     1. Sintaxe de todos os .ps1
     2. Traduções: as mesmas chaves em en, pt-BR e es
     3. Kit.cs e ui.ps1 compilam
-    4. Janelas do kit abrem e fecham sem erro (idioma, entrar numa partida, atualização, relatório)
+    4. Janelas do kit abrem e fecham sem erro (idioma, entrar numa partida, atualização, relatório, painel do F6)
     5. install.ps1 -Update numa instalação de teste em %TEMP%
     6. VERSION.txt bate com o SHA-256 dos executáveis
     7. Patches: cada um corresponde ao código em -SourceDir (se informado)
@@ -87,6 +87,7 @@ foreach ($lang in $Script:KitLanguages.Keys) {
     [void](Show-KitDialog -Title (L 'update.title') -Heading (L 'update.heading') -Text (L 'update.text' 'v9.9.9' 'v1.0.0') -Link ((L 'update.changes') + '|https://example.com') -Buttons (L 'update.go'), (L 'common.later'))
     [void](Show-KitDialog -Title (L 'report.title') -Heading (L 'report.heading') -Text (L 'report.text') -Details (L 'common.privacy') -InputText '' -Placeholder (L 'report.placeholder') -Buttons (L 'report.send'), (L 'common.cancel'))
     [void](Show-KitDialog -Heading (L 'steam.refresh.heading') -Text (L 'steam.refresh.text') -Buttons (L 'steam.refresh.go'), (L 'common.later'))
+    Show-Hub
 }
 'ok'
 '@
