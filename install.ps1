@@ -10,7 +10,8 @@
   4. Janela sem borda na resolução e nos Hz do monitor principal (FPS = Hz); -ExclusiveFullscreen para tela cheia.
   5. Gera ícone e logo com selo de split-screen a partir dos arquivos do próprio jogo.
   6. Cria atalhos no Menu Iniciar (abrem direto) e na Área de Trabalho (abrem pelo Steam), com nomes no idioma escolhido.
-  7. Adiciona Zumbis, Multiplayer e Entrar numa partida ao Steam com capa, ícone e logo (Steam Input funciona).
+     Entrar numa partida, Meu IP, Controles e Reportar problema ficam no painel do F6, dentro do jogo.
+  7. Adiciona Zumbis e Multiplayer ao Steam com capa, ícone e logo (Steam Input funciona).
   Guarda em <instalação>\setup o necessário para o iniciador refazer o Steam depois (-SteamRefresh), sem o zip.
 
 .EXAMPLE
@@ -56,9 +57,6 @@ function Set-StartMenuShortcuts([string] $startDir, [string] $iconPath) {
     }
     New-LauncherShortcut (Join-Path $startDir "$(Get-ShortcutFile sp).lnk") $InstallDir '-Game sp' $iconPath
     New-LauncherShortcut (Join-Path $startDir "$(Get-ShortcutFile mp).lnk") $InstallDir '-Game mp' $iconPath
-    New-LauncherShortcut (Join-Path $startDir "$(Get-ShortcutFile join).lnk") $InstallDir '-Game sp -Join' $iconPath
-    New-LauncherShortcut (Join-Path $startDir "$(Get-ShortcutFile ip).lnk") $InstallDir '-ShowIp' $iconPath
-    New-LauncherShortcut (Join-Path $startDir "$(Get-ShortcutFile report).lnk") $InstallDir '-Report' $iconPath
 }
 
 if ($Update) {
@@ -84,10 +82,11 @@ if ($Update) {
         Where-Object { $shell.CreateShortcut($_.FullName).Arguments -like "*$InstallDir*" })
     if ($owned.Count) {
         Set-StartMenuShortcuts $startDir $icon
+        # Entrar numa partida, Meu IP e Reportar problema foram para o painel do F6: saem da Área de Trabalho
         $desktop = [Environment]::GetFolderPath('Desktop')
-        $hasJoin = @(Get-AllShortcutFiles 'join' | Where-Object {
-            (Test-Path -LiteralPath (Join-Path $desktop "$_.url")) -or (Test-Path -LiteralPath (Join-Path $desktop "$_.lnk")) }).Count
-        if (-not $hasJoin) { New-LauncherShortcut (Join-Path $desktop "$(Get-ShortcutFile join).lnk") $InstallDir '-Game sp -Join' $icon }
+        foreach ($n in Get-AllShortcutFiles 'join', 'ip', 'report') {
+            foreach ($ext in '.url', '.lnk') { $p = Join-Path $desktop "$n$ext"; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }
+        }
     }
     Write-Ok (L 'inst.updated' (Get-Content -LiteralPath (Join-Path $InstallDir 'VERSION.txt') | Select-Object -First 1))
     exit 0
@@ -243,8 +242,7 @@ Set-StartMenuShortcuts $startDir $iconPath
 Write-Ok (L 'inst.startmenu' $Script:StartMenuFolder)
 $games = @(
     @{ key = 'sp';   extra = '-Game sp' },
-    @{ key = 'mp';   extra = '-Game mp' },
-    @{ key = 'join'; extra = '-Game sp -Join' }
+    @{ key = 'mp';   extra = '-Game mp' }
 )
 
 # --- 6. Steam ------------------------------------------------------------------------------
