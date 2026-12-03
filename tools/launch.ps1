@@ -9,7 +9,9 @@
   - A atualização troca só os arquivos do kit (install.ps1 -Update); não mexe no Steam nem nos atalhos.
   - Espera o jogo fechar, para o Steam manter o jogo "em execução" (Steam Input e sobreposição).
   - -Join: pergunta o IP do host (lembra o último) e abre o jogo já entrando na partida, sem console.
-  - Com o jogo aberto, F6 mostra o mesmo painel por cima do jogo; o jogo conecta lendo kit-command.txt (patch 0003).
+  - Com o jogo aberto, F6 abre o painel do kit (Online, Controles, Ajuda) por cima do jogo; o jogo executa o que o painel
+    pede lendo kit-command.txt (patch 0003): entrar numa partida e trocar o controle do jogador 2.
+  - Ao abrir: divide os controles do split-screen (com 1 controle, ele vai para o jogador 2 e o teclado fica com o 1).
   - -ShowIp: mostra o IP do Radmin VPN de quem vai hospedar e copia.
   - -Report: janela para descrever o problema e enviar o relatório com os logs (sem dados pessoais).
   - Ao fechar o jogo: se fechou com erro, oferece o relatório; se não, de vez em quando agradece e pede feedback.
@@ -132,6 +134,269 @@ function Format-KitDay($date) {
     if ($days -lt 7) { return L 'common.daysago' $days }
     $culture = try { [Globalization.CultureInfo]::GetCultureInfo($(if ($Script:KitLanguage -eq 'en') { 'en-US' } else { $Script:KitLanguage })) } catch { [Globalization.CultureInfo]::InvariantCulture }
     return $date.ToString('d MMM', $culture).TrimEnd('.')
+}
+
+function Get-HostFieldArgs {
+    # Argumentos do campo de IP (New-KitInputField): IPs recentes com datas, colar, X para remover.
+    $hostsFile = Join-Path $dir 'hosts.txt'
+    $recent = @(Read-KitHosts $hostsFile)
+    $clip = try { Get-IpFromText ([System.Windows.Forms.Clipboard]::GetText()) } catch { $null }
+    $initial = if ($clip) { $clip } elseif ($recent.Count) { $recent[0].Ip } else { '' }
+    $args_ = @{
+        InputLabel = (L 'join.label'); InputText = $initial; Placeholder = (L 'join.placeholder')
+        PasteButton = $true; PasteLabel = (L 'join.paste'); PasteFilter = { param($t) $ip = Get-IpFromText $t; if ($ip) { $ip } else { $t } }
+    }
+    if ($recent.Count) {
+        $details = @($recent | ForEach-Object { if ($_.Used -and $_.Added) { L 'join.used' (Format-KitDay $_.Used) (Format-KitDay $_.Added) } else { '' } })
+        $args_.Chips = @($recent | ForEach-Object Ip); if (($details -join '')) { $args_.ChipsDetail = $details }
+        $args_.ChipRemoveTip = L 'join.remove.tip'
+        $args_.ChipRemove = {
+            param($ip)
+            $c = Show-KitDialog -IconPath $icon -Title (L 'join.title') -Heading (L 'join.remove.heading') -Text (L 'join.remove.text' $ip) `
+                -Buttons (L 'join.remove.go'), (L 'common.cancel')
+            if ($c.Index -ne 0) { return $false }
+            $f = Join-Path $dir 'hosts.txt'
+            $keep = @(Get-Content -LiteralPath $f | Where-Object { ($_.Trim() -split "`t")[0] -ne $ip })
+            Set-Content -LiteralPath $f -Value $keep -Encoding ASCII
+            return $true
+        }
+    }
+    return $args_
+}
+
+function Save-HostUse([string] $ip) {
+    # Guarda o IP no topo dos recentes (até 8), mantendo a data em que entrou e marcando o último uso hoje.
+    $hostsFile = Join-Path $dir 'hosts.txt'
+    $recent = @(Read-KitHosts $hostsFile)
+    $today = (Get-Date).ToString('yyyy-MM-dd')
+    $same = @($recent | Where-Object Ip -eq $ip)[0]
+    $added = if ($same -and $same.Added) { $same.Added.ToString('yyyy-MM-dd') } else { $today }
+    $lines = @("$ip`t$added`t$today") + @($recent | Where-Object Ip -ne $ip | ForEach-Object {
+        if ($_.Added) { "$($_.Ip)`t$($_.Added.ToString('yyyy-MM-dd'))`t$($_.Used.ToString('yyyy-MM-dd'))" } else { $_.Ip }
+    }) | Select-Object -First 8
+    Set-Content -LiteralPath $hostsFile -Value $lines -Encoding ASCII
+}
+
+function Send-GameCommand([string] $command) {
+    # O jogo (patch 0003) lê kit-command.txt a cada 1/4 de segundo e executa só comandos de rede e o controle do
+    # jogador 2. Grava num temporário e renomeia, para nunca ler pela metade; junta com um comando ainda não lido.
+    $cmdFile = Join-Path $dir 'kit-command.txt'
+    $pending = if (Test-Path -LiteralPath $cmdFile) { (Get-Content -Raw -LiteralPath $cmdFile -ErrorAction SilentlyContinue) } else { '' }
+    $text = (@($pending.Trim(), $command) | Where-Object { $_ }) -join ';'
+    Set-Content -LiteralPath "$cmdFile.tmp" -Value $text -Encoding ASCII
+    Move-Item -LiteralPath "$cmdFile.tmp" -Destination $cmdFile -Force
+    Write-Log "comando para o jogo: $command"
+}
+
+function Get-KitPads {
+    # Controles conectados (slots XInput). $Script:KitFakePads simula controles nos testes das janelas.
+    if ($null -ne $Script:KitFakePads) { return @($Script:KitFakePads) }
+    return @([Bo1KitUi.Native]::ConnectedPads())
+}
+
+function Get-PlayerTwoPad {
+    # Controle do jogador 2 (slot XInput): o escolhido no painel, se estiver conectado; senão, com 1 controle ele vai
+    # para o jogador 2 (o teclado fica com o 1); com 2 ou mais, o segundo controle. -1 = nenhum controle.
+    $pads = @(Get-KitPads)
+    $saved = Join-Path $dir 'controller-p2.txt'
+    if (Test-Path -LiteralPath $saved) {
+        $n = -1
+        if ([int]::TryParse((Get-Content -Raw -LiteralPath $saved).Trim(), [ref]$n) -and $pads -contains $n) { return $n }
+    }
+    if ($pads.Count -eq 0) { return -1 }
+    if ($pads.Count -eq 1) { return $pads[0] }
+    return $pads[1]
+}
+
+function Add-HubOnline($page) {
+    $ui = $Script:KitUi
+    $page.Controls.Add((New-KitSectionTitle (L 'join.heading') 2))
+    $page.Controls.Add((New-KitLabel (L 'hub.join.short') (New-KitFont 9.5) $ui.Muted 4 0))
+    # Campo + Entrar na mesma linha, com a mesma altura
+    $joinRow = New-Object System.Windows.Forms.FlowLayoutPanel
+    $joinRow.AutoSize = $true; $joinRow.WrapContents = $false; $joinRow.Margin = New-Object System.Windows.Forms.Padding(0, 12, 0, 0)
+    $joinRow.BackColor = $ui.Bg
+    $fieldArgs = Get-HostFieldArgs
+    $fieldArgs.Remove('InputLabel')
+    $fieldArgs.InputSize = 12.5; $fieldArgs.Width = $ui.Width - 132
+    $field = New-KitInputField @fieldArgs
+    foreach ($c in $field.Controls) { $c.Margin = New-Object System.Windows.Forms.Padding(0); $joinRow.Controls.Add($c) }
+    $Script:HubBox = $field.Box; $Script:HubBox.Tag = 'focus'
+    $join = New-KitButton (L 'join.go') $true
+    $join.AutoSize = $false; $join.Size = New-Object System.Drawing.Size(120, 48); $join.MinimumSize = $join.Size
+    $join.Margin = New-Object System.Windows.Forms.Padding(12, 0, 0, 0)
+    $joinRow.Controls.Add($join); $page.Tag = $join
+    $page.Controls.Add($joinRow)
+    $Script:HubError = New-KitLabel '' (New-KitFont 9.5) $ui.Error 8 0
+    $Script:HubError.Visible = $false
+    $page.Controls.Add($Script:HubError)
+    $page.Controls.Add((New-KitLabel (L 'join.hint') (New-KitFont 9) $ui.Muted 8 0))
+    $Script:JoinProbeFailed = $null
+    $join.Add_Click({
+        $ip = Get-IpFromText $Script:HubBox.Text
+        $Script:HubError.Visible = $true
+        if (-not $ip) { $Script:HubError.ForeColor = $Script:KitUi.Error; $Script:HubError.Text = (L 'join.invalid'); $Script:HubBox.Focus() | Out-Null; return }
+        $address = if ($ip -match ':\d+$') { $ip } else { "${ip}:3074" }
+        if ($Script:JoinProbeFailed -ne $address) {
+            $Script:HubError.ForeColor = $Script:KitUi.Muted; $Script:HubError.Text = (L 'join.searching')
+            $Script:KitHubForm.Cursor = [System.Windows.Forms.Cursors]::WaitCursor; [System.Windows.Forms.Application]::DoEvents()
+            $ok = Test-HostMatch $address
+            $Script:KitHubForm.Cursor = [System.Windows.Forms.Cursors]::Default
+            if (-not $ok) {
+                $Script:JoinProbeFailed = $address
+                $Script:HubError.ForeColor = $Script:KitUi.Error; $Script:HubError.Text = (L 'join.notfound' $ip); return
+            }
+        }
+        Save-HostUse ($ip -replace ':\d+$', '')
+        Send-GameCommand "set onlinegame 0;set systemlink 1;connect $address"
+        $Script:KitHubForm.Close()
+    })
+
+    $page.Controls.Add((New-KitDivider 20 16))
+    $page.Controls.Add((New-KitSectionTitle (L 'hub.myip.short') 0))
+    $radmin = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.InterfaceAlias -like '*Radmin*' })[0]
+    if ($radmin) {
+        # Mesmo campo do IP do host, só para ler, com Copiar dentro
+        $frame = New-Object System.Windows.Forms.Panel
+        $frame.Size = New-Object System.Drawing.Size($ui.Width, 48); $frame.BackColor = $ui.Border; $frame.Padding = New-Object System.Windows.Forms.Padding(1)
+        $frame.Margin = New-Object System.Windows.Forms.Padding(0, 10, 0, 0)
+        $inner = New-Object System.Windows.Forms.Panel
+        $inner.Dock = 'Fill'; $inner.BackColor = $ui.Surface
+        $value = New-Object System.Windows.Forms.Label
+        $value.Text = $radmin.IPAddress; $value.Dock = 'Fill'; $value.TextAlign = 'MiddleLeft'; $value.ForeColor = $ui.Text
+        $value.Font = New-KitFont 12.5 'Bold' 'Segoe UI Semibold'; $value.Padding = New-Object System.Windows.Forms.Padding(12, 0, 0, 0)
+        $copy = New-Object Bo1KitUi.KitFieldButton
+        $copy.Dock = 'Right'; $copy.BackColor = $ui.Surface; $copy.Font = New-KitFont 10; $copy.Icon = 'copy'; $copy.Text = (L 'hub.myip.copy')
+        $Script:HubMyIp = $radmin.IPAddress; $Script:HubCopy = $copy
+        $Script:HubCopyTimer = New-Object System.Windows.Forms.Timer; $Script:HubCopyTimer.Interval = 1600
+        $Script:HubCopyTimer.Add_Tick({ $Script:HubCopyTimer.Stop(); $Script:HubCopy.Icon = 'copy'; $Script:HubCopy.Text = (L 'hub.myip.copy') })
+        $copy.Add_Click({
+            Set-Clipboard -Value $Script:HubMyIp
+            $Script:HubCopy.Icon = 'check'; $Script:HubCopy.Text = (L 'hub.myip.copied')
+            $Script:HubCopyTimer.Stop(); $Script:HubCopyTimer.Start()
+        })
+        $inner.Controls.Add($value); $inner.Controls.Add($copy)
+        $frame.Controls.Add($inner); $page.Controls.Add($frame)
+        $page.Controls.Add((New-KitLabel (L 'hub.myip.hint2') (New-KitFont 9) $ui.Muted 8 0))
+    } else {
+        $page.Controls.Add((New-KitLabel (L 'hub.myip.none') (New-KitFont 9.5) $ui.Muted 6 0))
+        $get = New-KitButton (L 'hub.myip.get') $false
+        $get.Margin = New-Object System.Windows.Forms.Padding(0, 12, 0, 0)
+        $get.Add_Click({ Start-Process 'https://www.radmin-vpn.com/' })
+        $page.Controls.Add($get)
+    }
+}
+
+function Update-HubControls {
+    # Atualiza a aba Controles com os controles conectados agora.
+    $pads = @(Get-KitPads)
+    $key = $pads -join ','
+    if ($key -eq $Script:HubPadsKey) { return }
+    $Script:HubPadsKey = $key
+    $Script:HubPads = $pads
+    $Script:HubUpdating = $true
+    if ($pads.Count) {
+        $Script:HubP2.Items = [string[]]@($pads | ForEach-Object { L 'ctl.pad' ($_ + 1) })
+        $current = Get-PlayerTwoPad
+        $Script:HubP2.SelectedIndex = [Math]::Max(0, [array]::IndexOf($pads, $current))
+        $Script:HubP2.Visible = $true; $Script:HubNoPad.Visible = $false
+    } else {
+        $Script:HubP2.Items = [string[]]@(); $Script:HubP2.SelectedIndex = -1
+        $Script:HubP2.Visible = $false; $Script:HubNoPad.Visible = $true
+    }
+    $Script:HubUpdating = $false
+    Update-HubPlayerOne
+}
+
+function Update-HubPlayerOne {
+    $p2 = if ($Script:HubPads.Count -and $Script:HubP2.SelectedIndex -ge 0) { $Script:HubPads[$Script:HubP2.SelectedIndex] } else { -1 }
+    # O jogador 1 fica com o teclado e com o 1º controle (slot 0), se ele não for do jogador 2
+    $Script:HubP1.Text = if ($Script:HubPads -contains 0 -and $p2 -ne 0) { L 'ctl.p1.withpad' 1 } else { L 'ctl.keyboard' }
+}
+
+function New-HubPlayerRow([string] $number, [string] $name, $badge, $device) {
+    $row = New-KitRow 64
+    $tag = New-Object Bo1KitUi.KitPlayerTag
+    $tag.Number = $number; $tag.Text = $name; $tag.Badge = $badge; $tag.BackColor = $Script:KitUi.Bg
+    $tag.Font = New-KitFont 10.5 'Bold' 'Segoe UI Semibold'; $tag.Size = New-Object System.Drawing.Size(150, 40); $tag.Anchor = 'Left'
+    $tag.Margin = New-Object System.Windows.Forms.Padding(0)
+    $device.Anchor = 'Right'; $device.Margin = New-Object System.Windows.Forms.Padding(0)
+    $row.Controls.Add($tag, 0, 0); $row.Controls.Add($device, 1, 0)
+    return $row
+}
+
+function Add-HubControls($page) {
+    $ui = $Script:KitUi
+    $page.Controls.Add((New-KitLabel (L 'ctl.text') (New-KitFont 9.5) $ui.Muted 2 12))
+    $p1 = New-Object Bo1KitUi.KitDeviceLabel
+    $p1.Icon = 'keyboard'; $p1.BackColor = $ui.Bg; $p1.Font = New-KitFont 10.5; $p1.Size = New-Object System.Drawing.Size(288, 40)
+    $Script:HubP1 = $p1
+    $page.Controls.Add((New-KitDivider 0 0))
+    $page.Controls.Add((New-HubPlayerRow '1' (L 'ctl.p1') $ui.Accent $p1))
+    $page.Controls.Add((New-KitDivider 0 0))
+    # Jogador 2: o select ou o aviso de nenhum controle, no mesmo lugar
+    $slot = New-Object System.Windows.Forms.Panel
+    $slot.Size = New-Object System.Drawing.Size(288, 42); $slot.BackColor = $ui.Bg
+    $sel = New-Object Bo1KitUi.KitSelect
+    $sel.Dock = 'Fill'; $sel.Font = New-KitFont 10.5; $sel.Icon = 'gamepad'; $sel.Tag = 'focus'
+    $none = New-Object Bo1KitUi.KitDeviceLabel
+    $none.Dock = 'Fill'; $none.Icon = 'gamepad'; $none.TextColor = $ui.Muted; $none.BackColor = $ui.Bg; $none.Font = New-KitFont 10.5
+    $none.Text = (L 'ctl.nopad.short'); $none.Visible = $false
+    $slot.Controls.Add($sel); $slot.Controls.Add($none)
+    $Script:HubP2 = $sel; $Script:HubNoPad = $none
+    $page.Controls.Add((New-HubPlayerRow '2' (L 'ctl.p2') ([System.Drawing.Color]::FromArgb(46, 120, 214)) $slot))
+    $page.Controls.Add((New-KitDivider 0 0))
+    $page.Controls.Add((New-KitLabel (L 'ctl.tip') (New-KitFont 9) $ui.Muted 14 0))
+    $Script:HubPadsKey = $null
+    $sel.Add_SelectedIndexChanged({
+        if ($Script:HubUpdating -or $Script:HubP2.SelectedIndex -lt 0) { return }
+        $slot = $Script:HubPads[$Script:HubP2.SelectedIndex]
+        Set-Content -LiteralPath (Join-Path $dir 'controller-p2.txt') -Value $slot -Encoding ASCII
+        Send-GameCommand "splitguest_controller $slot"
+        Update-HubPlayerOne
+    })
+    Update-HubControls
+    # controle ligado ou desligado com o painel aberto
+    $timer = New-Object System.Windows.Forms.Timer
+    $timer.Interval = 1000
+    $timer.Add_Tick({ if (-not $Script:KitHubForm -or $Script:KitHubForm.IsDisposed) { return }; Update-HubControls })
+    $timer.Start()
+    $Script:HubTimer = $timer
+}
+
+function Add-HubHelp($page) {
+    $ui = $Script:KitUi
+    $page.Controls.Add((New-KitDivider 0 0))
+    $report = New-KitButton (L 'thanks.report') $true
+    $report.Tag = 'focus'
+    $report.Add_Click({ $Script:KitHubForm.Hide(); try { Show-ReportDialog $null } finally { $Script:KitHubForm.Close() } })
+    $guide = New-KitButton (L 'help.guide.open') $false
+    $Script:HubReadme = if ($Script:KitLanguage -eq 'pt-BR') { "https://github.com/$repo/blob/main/README.pt-BR.md" } else { "https://github.com/$repo#readme" }
+    $guide.Add_Click({ Start-Process $Script:HubReadme })
+    $star = New-KitButton (L 'star.button') $false
+    $star.Add_Click({ Start-Process "https://github.com/$repo" })
+    # Os três botões com a mesma largura: a do maior texto no idioma atual
+    $bw = [Math]::Max(150, (($report, $guide, $star | ForEach-Object { $_.GetPreferredSize([System.Drawing.Size]::Empty).Width }) | Measure-Object -Maximum).Maximum)
+    foreach ($b in $report, $guide, $star) { $b.AutoSize = $false; $b.Size = New-Object System.Drawing.Size([int]$bw, 38) }
+    $page.Controls.Add((New-KitActionRow (L 'help.report.title') (L 'help.report.text') $report)); $page.Tag = $report
+    $page.Controls.Add((New-KitDivider 0 0))
+    $page.Controls.Add((New-KitActionRow (L 'help.guide.title') (L 'help.guide.text') $guide))
+    $page.Controls.Add((New-KitDivider 0 0))
+    $page.Controls.Add((New-KitActionRow (L 'help.star.title') (L 'help.star.text') $star))
+    $page.Controls.Add((New-KitDivider 0 0))
+    $page.Controls.Add((New-KitLabel (L 'help.meta' (Get-InstalledTag)) (New-KitFont 9) $ui.Muted 16 0))
+}
+
+function Show-Hub([int] $Tab = 0) {
+    try {
+        Show-KitHub -IconPath $icon -Title 'Split-Screen Kit' -Heading 'Split-Screen Kit' -Tab $Tab -CloseLabel (L 'common.close') -Tabs @(
+            @{ Name = (L 'hub.tab.online'); Build = { param($page) Add-HubOnline $page } },
+            @{ Name = (L 'hub.tab.controls'); Build = { param($page) Add-HubControls $page } },
+            @{ Name = (L 'hub.tab.help'); Build = { param($page) Add-HubHelp $page } }
+        )
+    } finally {
+        if ($Script:HubTimer) { $Script:HubTimer.Stop(); $Script:HubTimer.Dispose(); $Script:HubTimer = $null }
+    }
 }
 
 function Read-HostAddress {
@@ -496,13 +761,18 @@ if ($Join) {
     $gameArgs = "$gameArgs +set onlinegame 0 +set systemlink 1 +connect $address".Trim()
     Write-Log "entrando na partida em $address"
 }
+# Split-screen: com 1 controle, ele vai para o jogador 2 e o teclado fica com o 1 (o padrão do jogo daria tudo ao 1)
+try {
+    $p2 = Get-PlayerTwoPad
+    if ($p2 -ge 0) { $gameArgs = "$gameArgs +set splitguest_controller $p2".Trim(); Write-Log "jogador 2 no controle $($p2 + 1)" }
+} catch { Write-Log "divisão dos controles falhou: $($_.Exception.Message)" }
 $started = Get-Date
 $process = if ($gameArgs) {
     Start-Process -FilePath $exe -ArgumentList $gameArgs -WorkingDirectory $dir -PassThru
 } else {
     Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
 }
-# Enquanto o jogo roda: F6 abre o painel de IPs por cima do jogo e manda o jogo conectar, sem console nem reinício.
+# Enquanto o jogo roda: F6 abre o painel do kit por cima do jogo (Online, Controles, Ajuda).
 $Script:GameProcess = $process
 $Script:PanelOpen = $false
 $hotkey = $null
@@ -513,15 +783,7 @@ try {
         if ($Script:PanelOpen) { return }
         $Script:PanelOpen = $true
         try {
-            $address = Read-HostAddress
-            if ($address) {
-                # grava num arquivo temporário e renomeia, para o jogo nunca ler o comando pela metade
-                $cmdFile = Join-Path $dir 'kit-command.txt'
-                $tmpFile = "$cmdFile.tmp"
-                Set-Content -LiteralPath $tmpFile -Value "set onlinegame 0;set systemlink 1;connect $address" -Encoding ASCII
-                Move-Item -LiteralPath $tmpFile -Destination $cmdFile -Force
-                Write-Log "painel do jogo: entrando na partida em $address"
-            }
+            Show-Hub
         } catch { Write-Log "painel do jogo falhou: $($_.Exception.Message)" }
         finally {
             $Script:PanelOpen = $false
