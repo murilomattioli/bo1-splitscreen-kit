@@ -1,0 +1,36 @@
+diff --git a/src/client/splitscreen_session.cpp b/src/client/splitscreen_session.cpp
+index 254f04a..f8c1dd1 100644
+--- a/src/client/splitscreen_session.cpp
++++ b/src/client/splitscreen_session.cpp
+@@ -3,6 +3,8 @@
+ #include <qcommon/cmd.h>
+ #include <cstring>
+ 
++bool __cdecl GPad_IsActive(int portIndex); // win32/win_gamepad.cpp (XInput slots 0..3)
++
+ // Selection is process-local state owned by the frontend. No dvar or console
+ // command can arm a guest. A map must be selected by the split-screen menu.
+ static bool s_splitScreenRequested;
+@@ -84,7 +86,21 @@ bool CL_SplitScreenStartMap(const char *map)
+     Dvar_SetBoolByName("scr_game_allowfinalkillcam", false);
+ #endif
+     Dvar_SetBoolByName("gpad_enabled", true);
+-    Dvar_SetIntByName("splitguest_controller", 1);
++    // Split-Screen Kit: keep the player-two pad chosen by the kit (keyboard and mouse stay with player one). Only when
++    // that pad is not connected, fall back to a connected one: the only pad, or the second of several.
++    {
++        int pad = Dvar_GetInt("splitguest_controller");
++        if (pad < 0 || pad >= 4 || !GPad_IsActive(pad))
++        {
++            int active[4], count = 0;
++            for (int port = 0; port < 4; ++port)
++                if (GPad_IsActive(port))
++                    active[count++] = port;
++            pad = count == 0 ? 1 : count == 1 ? active[0] : active[1];
++        }
++        Dvar_SetIntByName("splitguest_controller", pad);
++        Com_Printf(14, "Split-Screen: player two uses controller slot %d\n", pad);
++    }
+     // Both pads use the regular controller profile and current bindings.
+     Cbuf_AddText(0, va("remapcontrollertoprimaryandactivate\n"
+         "setclientbeingusedandprimaryandactive\n"
