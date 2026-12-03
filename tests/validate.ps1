@@ -178,18 +178,20 @@ if ($Game) {
             if (-not $up) { throw 'o host não respondeu na porta 3074 em 3 minutos' }
             $c = Start-Process (Join-Path $root 'client\OpenBLOPS.exe') -WorkingDirectory (Join-Path $root 'client') -PassThru -ArgumentList "$common +set vid_xpos 660"
             $procs += $c
-            Start-Sleep 35
+            # Manda o comando e repete enquanto o jogo ainda não o leu (o tempo de carregar o menu varia de PC para PC)
             $cmd = Join-Path $root 'client\kit-command.txt'
-            Set-Content "$cmd.tmp" 'set onlinegame 0;set systemlink 1;connect 127.0.0.1:3074' -Encoding ASCII
-            Move-Item "$cmd.tmp" $cmd -Force
             $hostLog = Join-Path $root "host\main\console_mp_$($h.Id).log"
             $clientLog = Join-Path $root "client\main\console_mp_$($c.Id).log"
-            $joined = $false
-            for ($i = 0; $i -lt 30 -and -not $joined; $i++) {
+            $read = $false; $joined = $false
+            for ($i = 0; $i -lt 60 -and -not $joined; $i++) {
                 Start-Sleep 2
+                $read = (Test-Path $clientLog) -and [bool](Select-String -LiteralPath $clientLog -Pattern 'kit-command: connect' -Quiet)
+                if (-not $read -and -not (Test-Path $cmd)) {
+                    Set-Content "$cmd.tmp" 'set onlinegame 0;set systemlink 1;connect 127.0.0.1:3074' -Encoding ASCII
+                    Move-Item "$cmd.tmp" $cmd -Force
+                }
                 $joined = (Test-Path $hostLog) -and [bool](Select-String -LiteralPath $hostLog -Pattern 'CS_FREE to CS_CONNECTED .*num 1' -Quiet)
             }
-            $read = (Test-Path $clientLog) -and [bool](Select-String -LiteralPath $clientLog -Pattern 'kit-command: connect' -Quiet)
             if (-not $read) { throw 'o jogo não leu o kit-command.txt' }
             if (-not $joined) { throw 'o host não recebeu o segundo jogador' }
             'o segundo jogador entrou pelo arquivo de comando'
