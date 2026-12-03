@@ -492,6 +492,7 @@ $Script:KitUi = @{
     Focus    = [System.Drawing.Color]::FromArgb(118, 125, 138)   # borda do campo em foco (neutra: vermelho parece erro)
     Error    = [System.Drawing.Color]::FromArgb(255, 120, 120)
     Width    = 440
+    Control  = 44    # altura única de campos, listas e botões
 }
 
 function New-KitFont([float] $size, [string] $style = 'Regular', [string] $family = 'Segoe UI') {
@@ -508,7 +509,7 @@ function New-KitLabel([string] $text, $font, $color, [int] $top = 0, [int] $bott
 
 function New-KitButton([string] $text, [bool] $primary) {
     $b = New-Object System.Windows.Forms.Button
-    $b.Text = $text; $b.AutoSize = $true; $b.Height = 38; $b.MinimumSize = New-Object System.Drawing.Size(110, 38)
+    $b.Text = $text; $b.AutoSize = $true; $b.Height = $Script:KitUi.Control; $b.MinimumSize = New-Object System.Drawing.Size(110, $Script:KitUi.Control)
     $b.Padding = New-Object System.Windows.Forms.Padding(14, 0, 14, 0)
     $b.Margin = New-Object System.Windows.Forms.Padding(10, 0, 0, 0)
     $b.FlatStyle = 'Flat'; $b.Cursor = [System.Windows.Forms.Cursors]::Hand
@@ -548,7 +549,7 @@ function New-KitInputField {
 # Campo: moldura com borda que acende no foco. Com -Chips vira uma lista suspensa (recentes) editável; com
 # -PasteButton ganha um botão "Colar" ao lado, da mesma altura e no estilo dos outros botões.
     if ($InputLabel) { $controls += (New-KitLabel $InputLabel (New-KitFont 9.5 'Bold') $ui.Muted 14 0) }
-    $rowHeight = if ($InputSize -ge 13) { 48 } else { 40 }
+    $rowHeight = $Script:KitUi.Control
     $row = New-Object System.Windows.Forms.Panel
     $row.Size = New-Object System.Drawing.Size($Width, $rowHeight)
     $row.Margin = New-Object System.Windows.Forms.Padding(0, $(if ($InputLabel) { 6 } else { 14 }), 0, 0)
@@ -705,7 +706,7 @@ function Show-KitDialog {
     $choiceBox = $null
     if ($Choices) {
         $choiceBox = New-Object Bo1KitUi.KitSelect
-        $choiceBox.Size = New-Object System.Drawing.Size($ui.Width, 46); $choiceBox.Margin = New-Object System.Windows.Forms.Padding(0, 16, 0, 0)
+        $choiceBox.Size = New-Object System.Drawing.Size($ui.Width, $ui.Control); $choiceBox.Margin = New-Object System.Windows.Forms.Padding(0, 16, 0, 0)
         $choiceBox.Font = New-KitFont 11.5; $choiceBox.Items = [string[]]$Choices
         $choiceBox.SelectedIndex = [Math]::Max(0, [Math]::Min($ChoiceIndex, $Choices.Count - 1))
         $stack.Controls.Add($choiceBox)
@@ -735,7 +736,7 @@ function Show-KitDialog {
     # Rodapé: botões à direita, o primeiro é o principal
     $footer = New-Object System.Windows.Forms.FlowLayoutPanel
     $footer.FlowDirection = 'RightToLeft'; $footer.AutoSize = $false; $footer.WrapContents = $false
-    $footer.Size = New-Object System.Drawing.Size($ui.Width, 40); $footer.Margin = New-Object System.Windows.Forms.Padding(0, 22, 0, 0)
+    $footer.Size = New-Object System.Drawing.Size($ui.Width, $ui.Control); $footer.Margin = New-Object System.Windows.Forms.Padding(0, 22, 0, 0)
     $state = @{ Button = $null; Index = $null }
     for ($i = 0; $i -lt $Buttons.Count; $i++) {
         $b = New-KitButton $Buttons[$i] ($i -eq 0)
@@ -826,7 +827,7 @@ function Show-KitHub {
 
     $footer = New-Object System.Windows.Forms.FlowLayoutPanel
     $footer.FlowDirection = 'RightToLeft'; $footer.AutoSize = $false; $footer.WrapContents = $false
-    $footer.Size = New-Object System.Drawing.Size($ui.Width, 40); $footer.Margin = New-Object System.Windows.Forms.Padding(0, 18, 0, 0)
+    $footer.Size = New-Object System.Drawing.Size($ui.Width, $ui.Control); $footer.Margin = New-Object System.Windows.Forms.Padding(0, 18, 0, 0)
     $close = New-KitButton $CloseLabel $false
     $close.Add_Click({ $form.Close() }.GetNewClosure())
     $footer.Controls.Add($close); $form.CancelButton = $close

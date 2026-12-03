@@ -223,7 +223,7 @@ function Add-HubOnline($page) {
     foreach ($c in $field.Controls) { $c.Margin = New-Object System.Windows.Forms.Padding(0); $joinRow.Controls.Add($c) }
     $Script:HubBox = $field.Box; $Script:HubBox.Tag = 'focus'
     $join = New-KitButton (L 'join.go') $true
-    $join.AutoSize = $false; $join.Size = New-Object System.Drawing.Size(120, 48); $join.MinimumSize = $join.Size
+    $join.AutoSize = $false; $join.Size = New-Object System.Drawing.Size(120, $ui.Control); $join.MinimumSize = $join.Size
     $join.Margin = New-Object System.Windows.Forms.Padding(12, 0, 0, 0)
     $joinRow.Controls.Add($join); $page.Tag = $join
     $page.Controls.Add($joinRow)
@@ -258,7 +258,7 @@ function Add-HubOnline($page) {
     if ($radmin) {
         # Mesmo campo do IP do host, só para ler, com Copiar dentro
         $frame = New-Object System.Windows.Forms.Panel
-        $frame.Size = New-Object System.Drawing.Size($ui.Width, 48); $frame.BackColor = $ui.Border; $frame.Padding = New-Object System.Windows.Forms.Padding(1)
+        $frame.Size = New-Object System.Drawing.Size($ui.Width, $ui.Control); $frame.BackColor = $ui.Border; $frame.Padding = New-Object System.Windows.Forms.Padding(1)
         $frame.Margin = New-Object System.Windows.Forms.Padding(0, 10, 0, 0)
         $inner = New-Object System.Windows.Forms.Panel
         $inner.Dock = 'Fill'; $inner.BackColor = $ui.Surface
@@ -336,7 +336,7 @@ function Add-HubControls($page) {
     $page.Controls.Add((New-KitDivider 0 0))
     # Jogador 2: o select ou o aviso de nenhum controle, no mesmo lugar
     $slot = New-Object System.Windows.Forms.Panel
-    $slot.Size = New-Object System.Drawing.Size(288, 42); $slot.BackColor = $ui.Bg
+    $slot.Size = New-Object System.Drawing.Size(288, $ui.Control); $slot.BackColor = $ui.Bg
     $sel = New-Object Bo1KitUi.KitSelect
     $sel.Dock = 'Fill'; $sel.Font = New-KitFont 10.5; $sel.Icon = 'gamepad'; $sel.Tag = 'focus'
     $none = New-Object Bo1KitUi.KitDeviceLabel
@@ -377,7 +377,7 @@ function Add-HubHelp($page) {
     $star.Add_Click({ Start-Process "https://github.com/$repo" })
     # Os três botões com a mesma largura: a do maior texto no idioma atual
     $bw = [Math]::Max(150, (($report, $guide, $star | ForEach-Object { $_.GetPreferredSize([System.Drawing.Size]::Empty).Width }) | Measure-Object -Maximum).Maximum)
-    foreach ($b in $report, $guide, $star) { $b.AutoSize = $false; $b.Size = New-Object System.Drawing.Size([int]$bw, 38) }
+    foreach ($b in $report, $guide, $star) { $b.AutoSize = $false; $b.Size = New-Object System.Drawing.Size([int]$bw, $ui.Control) }
     $page.Controls.Add((New-KitActionRow (L 'help.report.title') (L 'help.report.text') $report)); $page.Tag = $report
     $page.Controls.Add((New-KitDivider 0 0))
     $page.Controls.Add((New-KitActionRow (L 'help.guide.title') (L 'help.guide.text') $guide))
