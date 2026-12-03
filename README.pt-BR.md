@@ -59,9 +59,9 @@ aparecer **Pronto**, aperte qualquer tecla.
 
 ### 3. Abrir o jogo
 
-Use **Black Ops Zumbis**, **Black Ops Multiplayer** ou **Black Ops - Entrar numa partida** na Área de Trabalho, na
-biblioteca do Steam ou em **Menu Iniciar → Black Ops (OpenBLOPS)** (que também traz **Black Ops - Meu IP** e
-**Black Ops - Reportar problema**):
+Use **Black Ops Zumbis** ou **Black Ops Multiplayer** na Área de Trabalho, na biblioteca do Steam ou em
+**Menu Iniciar → Black Ops (OpenBLOPS)**. O jogo abre direto. O resto (entrar numa partida online, seu IP, quem usa
+cada controle, reportar problema) fica no painel do kit: aperte **`F6`** dentro do jogo.
 
 <img src="docs/img/shortcuts.png" alt="Atalhos Black Ops Multiplayer e Black Ops Zumbis" height="120"> &nbsp;
 <img src="docs/img/steam-library.png" alt="Os jogos na biblioteca do Steam" width="420">
@@ -112,8 +112,12 @@ Se o instalador chegar a rodar com o Controle inteligente ligado, ele mostra est
 
 ## 🧟 Jogar em tela dividida
 
-1. Ligue **dois controles**: o primeiro é o jogador 1, o segundo é o jogador 2.
+1. Ligue um controle para o jogador 2. Com **um controle**, o jogador 1 usa teclado e mouse e o jogador 2 o controle.
+   Com **dois**, cada jogador fica com um controle (o teclado continua com o jogador 1).
 2. Abra **Black Ops Zumbis** → **ZOMBIES** → **SPLIT SCREEN** e escolha um mapa.
+3. Para ver ou trocar quem usa cada controle, aperte **`F6`** → **Controles**. A troca vale na hora, sem reiniciar.
+
+<img src="docs/img/hub-controls-pt-BR.png" alt="Painel do kit, aba Controles: jogador 1 no teclado e mouse, jogador 2 no Controle 1" width="420">
 
 <img src="docs/img/zombies-menu.jpg" alt="Menu de zumbis com a opção SPLIT SCREEN destacada" width="480">
 
@@ -129,37 +133,21 @@ Cada jogador precisa do próprio PC com o kit instalado, e **todos precisam da m
 [Radmin VPN](https://www.radmin-vpn.com/). O **SERVER BROWSER** fica vazio nesta compilação: ele precisa de um servidor da
 comunidade, e nenhum está configurado.
 
-1. **Todos:** instalam o Radmin VPN e entram na mesma rede.
-2. **Quem hospeda:**
-   - Abre **Black Ops Zumbis** → **ZOMBIES** → **Online** → **HOST MATCH - ZOMBIES** (ou **HOST MATCH** no multiplayer),
-     escolhe o mapa e inicia. Pode ignorar qualquer aviso de "directory".
-   - Abre **Menu Iniciar → Black Ops (OpenBLOPS) → Black Ops - Meu IP**. Ele mostra e já copia o seu IP do Radmin para
-     mandar aos amigos.
+1. **Todos os jogadores:** instalem o Radmin VPN e entrem na mesma rede.
+2. **Host:** abre **Black Ops Zumbis** → **ZOMBIES** → **Online** → **HOST MATCH - ZOMBIES** (ou **HOST MATCH** no
+   multiplayer), escolhe um mapa e inicia. Ignore qualquer aviso de "directory". Depois aperta **`F6`**: a aba
+   **Online** mostra **Seu IP** com o botão **Copiar**. Mande para os amigos.
+3. **Quem vai entrar:** abre o jogo, aperta **`F6`**, cola ou digita o IP do host em **Entrar numa partida** e clica em
+   **Entrar**. O **Colar** extrai o IP mesmo de dentro de uma frase, a seta lista os IPs recentes com datas, e o **×**
+   remove um IP salvo. Não precisa do console, do lobby nem do **FIND MATCH**.
 
-   <img src="docs/img/my-ip-pt-BR.png" alt="Janela Black Ops - Meu IP mostrando o IP do host pronto para compartilhar" width="420">
+   <img src="docs/img/hub-online-pt-BR.png" alt="Painel do kit, aba Online: campo do IP do host com Entrar, e Seu IP com Copiar" width="420">
 
-3. **Quem vai entrar:**
-   - Abre **Black Ops - Entrar numa partida** (na Área de Trabalho, no Steam ou no Menu Iniciar).
-   - Cole ou digite o IP de quem criou a partida (ou escolha um da lista de IPs recentes). O botão **Colar** extrai o IP
-     mesmo dentro de uma frase, e o **×** remove um IP salvo. Clique em **Entrar**.
+   **IP errado ou partida ainda não criada?** Antes de conectar, o painel confere se alguma partida responde naquele IP.
+   Se não responder, avisa em vermelho e continua aberto para você corrigir. Clique em **Entrar** de novo para tentar
+   mesmo assim.
 
-   <img src="docs/img/join-pt-BR.png" alt="Janela Entrar numa partida com o campo IP do host, remover, colar e IPs recentes" width="420"> &nbsp;
-   <img src="docs/img/join-pt-BR-open.png" alt="Janela Entrar numa partida com a lista de IPs recentes aberta mostrando as datas" width="420">
-
-   O jogo abre e entra sozinho na partida assim que o menu principal carrega. Não precisa do console, nem de ir antes ao
-   lobby ou ao **FIND MATCH**.
-
-   **IP errado ou partida ainda não criada?** Antes de abrir o jogo, o iniciador confere se alguma partida responde
-   naquele IP. Se não responder, ele avisa em vermelho e deixa a janela aberta para você corrigir o IP. Clique em
-   **Entrar** de novo para tentar mesmo assim.
-
-   <img src="docs/img/notfound-pt-BR.png" alt="Janela Entrar numa partida mostrando em vermelho: Nenhuma partida respondeu neste IP" width="420">
-
-4. **Trocar de host com o jogo aberto:** aperte **`F6`** a qualquer momento. O mesmo painel abre por cima do jogo;
-   escolha ou cole o IP e clique em **Entrar**. O jogo conecta sem console e sem reiniciar. O atalho comum **Black Ops
-   Zumbis** abre o jogo direto, então dá também para abrir o jogo primeiro e entrar depois com o `F6`.
-
-   <img src="docs/img/ingame-panel-en.png" alt="Painel Entrar numa partida aberto por cima do menu principal do jogo depois de apertar F6 (kit em inglês)" width="640">
+   **Trocar de host:** aperte **`F6`** de novo a qualquer momento e entre em outro IP, sem reiniciar o jogo.
 
 > Dica: entre no começo da rodada 1 para já nascer na rodada 2. Quem entra no meio assiste até a próxima rodada.
 
@@ -234,7 +222,9 @@ falhar, o kit salva um `.zip` dos logs na Área de Trabalho e abre o formulário
 <img src="docs/img/crash-pt-BR.png" alt="Janela de relatório de erro com descrição opcional e aviso de privacidade" width="420"> &nbsp;
 <img src="docs/img/thanks-pt-BR.png" alt="Janela pós-jogo com opções para dar estrela no GitHub ou reportar problema" width="420">
 
-Você também pode abrir **Menu Iniciar → Black Ops (OpenBLOPS) → Black Ops - Reportar problema** a qualquer momento.
+Você também pode apertar **`F6`** dentro do jogo → **Ajuda** → **Reportar problema** a qualquer momento.
+
+<img src="docs/img/hub-help-pt-BR.png" alt="Painel do kit, aba Ajuda: reportar problema, guia do kit e estrela no GitHub" width="420">
 
 </details>
 
@@ -322,17 +312,17 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
   FPS igual à taxa de atualização, para o `Alt+Tab` não derrubar o jogo. Use `-ExclusiveFullscreen` para tela cheia exclusiva.
 - Gera o ícone e a logo de tela dividida na hora da instalação, a partir do ícone do `BlackOps.exe` e da arte que o Steam já
   guarda do jogo. Nenhum arquivo do jogo fica neste repositório; `docs/img` só tem as capturas usadas aqui.
-- Adiciona **Black Ops Zumbis**, **Black Ops Multiplayer** e **Black Ops - Entrar numa partida** ao Steam como jogos fora
+- Adiciona **Black Ops Zumbis** e **Black Ops Multiplayer** ao Steam como jogos fora
   da Steam (capa, banner, logo, ícone) e antes faz backup do `shortcuts.vdf` em `backup\`. O Steam é fechado e reaberto para isso.
 - Todos os atalhos abrem o `launch.ps1`, que consulta a release mais recente no GitHub, oferece a atualização
-  (`install.ps1 -Update` troca só os arquivos do kit, sem mexer no Steam nem nos atalhos), testa o host no `-Join`, abre o
-  jogo e espera ele fechar. Enquanto o jogo roda, ele escuta o `F6` e grava o host escolhido em `kit-command.txt`; o
-  jogo (patch `0003`) lê esse arquivo a cada ¼ de segundo e só executa comandos de rede (`connect`, `disconnect`,
-  `reconnect`, `password`, `set onlinegame`, `set systemlink`). Os atalhos do Menu Iniciar abrem direto; os da Área de Trabalho abrem pelo Steam (para o Steam Input).
+  (`install.ps1 -Update` troca só os arquivos do kit, sem mexer no Steam nem nos atalhos), escolhe o controle do jogador 2
+  (`+set splitguest_controller`), abre o jogo e espera ele fechar. Enquanto o jogo roda, o `F6` abre o painel do kit,
+  que grava em `kit-command.txt`; o jogo (patch `0003`) lê esse arquivo a cada ¼ de segundo e só executa `connect`,
+  `disconnect`, `reconnect`, `password`, `set onlinegame`, `set systemlink` e `splitguest_controller`. Os atalhos do Menu Iniciar abrem direto; os da Área de Trabalho abrem pelo Steam (para o Steam Input).
 - Arquivos opcionais em `%LOCALAPPDATA%\OpenBLOPS-BO1`: `noupdate` (desliga verificação de atualização), `noreport`
   (desliga perguntas pós-jogo), `autoreport` (envia relatórios de crash sem perguntar), `nofeedback` (desliga a janela de
   feedback), `nosteamrefresh` (nunca oferece atualizar a biblioteca do Steam). A pasta `setup\` guarda uma cópia do
-  instalador, para o iniciador atualizar as entradas do Steam (`install.ps1 -SteamRefresh`) sem o zip. O resultado das atualizações fica em `update.log`, os IPs recentes em `hosts.txt` e o idioma em `language.txt`.
+  instalador, para o iniciador atualizar as entradas do Steam (`install.ps1 -SteamRefresh`) sem o zip. O resultado das atualizações fica em `update.log`, os IPs recentes em `hosts.txt`, o controle do jogador 2 em `controller-p2.txt` e o idioma em `language.txt`.
 - Os relatórios de crash passam por um pequeno Cloudflare Worker ([`relay\`](relay)), que guarda a chave do GitHub; por
   isso nenhuma chave vai no kit. Ele só aceita relatórios no formato do kit, até 3 por hora por endereço.
 

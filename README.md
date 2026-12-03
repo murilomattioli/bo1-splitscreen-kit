@@ -59,9 +59,9 @@ appears, press any key.
 
 ### 3. Open the game
 
-Use **Black Ops Zombies**, **Black Ops Multiplayer** or **Black Ops - Join a match** on the Desktop, in your Steam
-library, or in **Start menu → Black Ops (OpenBLOPS)** (which also includes **Black Ops - My IP** and
-**Black Ops - Report a problem**):
+Use **Black Ops Zombies** or **Black Ops Multiplayer** on the Desktop, in your Steam library, or in
+**Start menu → Black Ops (OpenBLOPS)**. The game opens straight away. Everything else (joining a match online, your IP,
+who uses each controller, reporting a problem) is in the kit panel: press **`F6`** in the game.
 
 <img src="docs/img/shortcuts.png" alt="Black Ops Multiplayer and Black Ops Zumbis shortcuts" height="120"> &nbsp;
 <img src="docs/img/steam-library.png" alt="The games in the Steam library" width="420">
@@ -110,8 +110,13 @@ If the installer itself runs and Smart App Control is on, it shows these steps a
 
 ## 🧟 Play split-screen
 
-1. Connect **two controllers**: the first is player 1, the second is player 2.
+1. Connect a controller for player 2. With **one controller**, player 1 uses the keyboard and mouse and player 2 the
+   controller. With **two**, each player gets one controller (the keyboard stays with player 1).
 2. Open **Black Ops Zombies** → **ZOMBIES** → **SPLIT SCREEN**, then pick a map.
+3. To see or change who uses each controller, press **`F6`** → **Controls**. The change applies right away, without
+   restarting.
+
+<img src="docs/img/hub-controls-en.png" alt="Kit panel, Controls tab: player 1 on keyboard and mouse, player 2 on Controller 1" width="420">
 
 <img src="docs/img/zombies-menu.jpg" alt="Zombies menu with the SPLIT SCREEN option highlighted" width="480">
 
@@ -128,35 +133,19 @@ Each player needs their own PC with the kit installed, and **everyone must use t
 directory server, and none is configured.
 
 1. **All players:** install Radmin VPN and join the same network.
-2. **Host:**
-   - Open **Black Ops Zombies** → **ZOMBIES** → **Online** → **HOST MATCH - ZOMBIES** (or **HOST MATCH** in
-     multiplayer), pick a map and start. Ignore any "directory" message.
-   - Open **Start menu → Black Ops (OpenBLOPS) → Black Ops - My IP**. It displays and copies your Radmin IP so you can
-     send it to your friends.
+2. **Host:** open **Black Ops Zombies** → **ZOMBIES** → **Online** → **HOST MATCH - ZOMBIES** (or **HOST MATCH** in
+   multiplayer), pick a map and start. Ignore any "directory" message. Then press **`F6`**: the **Online** tab shows
+   **Your IP** with a **Copy** button. Send it to your friends.
+3. **Joining players:** open the game, press **`F6`**, paste or type the host's IP under **Join a match** and click
+   **Join**. **Paste** extracts the IP even from a full message, the arrow lists recent IPs with dates, and **×**
+   removes a saved IP. You don't need the console, the lobby or **FIND MATCH**.
 
-   <img src="docs/img/my-ip-en.png" alt="Black Ops - My IP dialog showing the host IP ready to share" width="420">
+   <img src="docs/img/hub-online-en.png" alt="Kit panel, Online tab: host IP field with Join, and Your IP with Copy" width="420">
 
-3. **Joining players:**
-   - Open **Black Ops - Join a match** (on the Desktop, in Steam, or in the Start menu).
-   - Paste or type the host's IP (or pick one from your recent IPs list). **Paste** extracts the IP even from a full
-     message, and **×** removes a saved IP. Click **Join**.
+   **Wrong IP or match not created yet?** Before connecting, the panel checks whether a match answers at that IP. If not,
+   it says so in red and stays open, so you can fix the IP. Click **Join** again to try anyway.
 
-   <img src="docs/img/join-en.png" alt="Join a match dialog with the Host IP input, Remove, Paste and recent IPs button" width="420"> &nbsp;
-   <img src="docs/img/join-en-open.png" alt="Join a match dialog with the recent IPs dropdown open showing last used dates" width="420">
-
-   The game opens and joins by itself as soon as the main menu finishes loading. You don't need the console, and you
-   don't need to go to the lobby or **FIND MATCH** first.
-
-   **Wrong IP or match not created yet?** Before opening the game, the launcher checks whether a match answers at that
-   IP. If not, it says so in red and keeps the window open, so you can fix the IP. Click **Join** again to try anyway.
-
-   <img src="docs/img/notfound-en.png" alt="Join a match dialog showing in red: No match answered at this IP" width="420">
-
-4. **Switching host with the game open:** press **`F6`** at any time. The same panel opens over the game; pick or paste
-   the IP and click **Join**. The game connects without the console and without restarting. The normal **Black Ops
-   Zombies** shortcut opens the game straight away, so you can also open the game first and join with `F6` later.
-
-   <img src="docs/img/ingame-panel-en.png" alt="The Join a match panel open over the game main menu after pressing F6" width="640">
+   **Switching host:** press **`F6`** again at any time and join another IP, without restarting the game.
 
 > Tip: join at the start of round 1 so you spawn on round 2. Players who join mid-round spectate until the next round.
 
@@ -230,7 +219,9 @@ user name, PC name and part of each IP are removed automatically. No GitHub acco
 <img src="docs/img/crash-en.png" alt="Crash report dialog with optional description and privacy notice" width="420"> &nbsp;
 <img src="docs/img/thanks-en.png" alt="Post-game feedback dialog with GitHub star and problem report options" width="420">
 
-You can also open **Start menu → Black Ops (OpenBLOPS) → Black Ops - Report a problem** anytime.
+You can also press **`F6`** in the game → **Help** → **Report a problem** anytime.
+
+<img src="docs/img/hub-help-en.png" alt="Kit panel, Help tab: report a problem, kit guide and GitHub star" width="420">
 
 </details>
 
@@ -317,18 +308,18 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
   set to the refresh rate, so `Alt+Tab` does not lose the D3D device. Pass `-ExclusiveFullscreen` for exclusive fullscreen.
 - Generates the split-screen icon and logo at install time from the `BlackOps.exe` icon and the artwork Steam already
   caches for the game. No game files are stored in this repository; `docs/img` only holds the screenshots used here.
-- Adds **Black Ops Zombies**, **Black Ops Multiplayer** and **Black Ops - Join a match** to Steam as non-Steam games
+- Adds **Black Ops Zombies** and **Black Ops Multiplayer** to Steam as non-Steam games
   (capsule, hero, logo, icon) and backs up `shortcuts.vdf` to `backup\` first. Steam is closed and reopened for this.
 - All shortcuts start `launch.ps1`, which checks the latest GitHub release, offers the update (`install.ps1 -Update`
-  swaps only the kit files, without touching Steam or the shortcuts), probes the host on `-Join`, starts the game and
-  waits for it. While the game runs it listens for `F6` and writes the chosen host to `kit-command.txt`; the game
-  (patch `0003`) reads it every quarter second and runs only network commands (`connect`, `disconnect`, `reconnect`,
-  `password`, `set onlinegame`, `set systemlink`). Start menu shortcuts launch directly; Desktop shortcuts launch through Steam (for Steam Input).
+  swaps only the kit files, without touching Steam or the shortcuts), picks player 2's controller
+  (`+set splitguest_controller`), starts the game and waits for it. While the game runs, `F6` opens the kit panel, which
+  writes to `kit-command.txt`; the game (patch `0003`) reads it every quarter second and runs only `connect`,
+  `disconnect`, `reconnect`, `password`, `set onlinegame`, `set systemlink` and `splitguest_controller`. Start menu shortcuts launch directly; Desktop shortcuts launch through Steam (for Steam Input).
 - Optional marker files in `%LOCALAPPDATA%\OpenBLOPS-BO1`: `noupdate` (disables update checks), `noreport` (disables
   post-game prompts), `autoreport` (sends crash reports automatically), `nofeedback` (disables the feedback prompt),
   `nosteamrefresh` (never offers to update the Steam library). `setup\` keeps a copy of the installer so the launcher
   can update the Steam entries (`install.ps1 -SteamRefresh`) without the ZIP.
-  Update and launcher logs go to `update.log`, saved recent IPs to `hosts.txt`, and chosen language to `language.txt`.
+  Update and launcher logs go to `update.log`, saved recent IPs to `hosts.txt`, player 2's controller to `controller-p2.txt`, and chosen language to `language.txt`.
 - Crash reports go through a small Cloudflare Worker ([`relay\`](relay)) that holds the GitHub key, so no key ships in
   the kit. It accepts only reports in the kit's format, up to 3 per hour per address.
 
