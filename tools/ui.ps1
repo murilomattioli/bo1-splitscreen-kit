@@ -26,6 +26,83 @@ namespace Bo1KitUi {
         [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint vk);
         [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+        [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")] static extern int XInputGetState14(int user, byte[] state);
+        [DllImport("xinput9_1_0.dll", EntryPoint = "XInputGetState")] static extern int XInputGetState910(int user, byte[] state);
+        // Controles conectados (slots XInput 0..3), na mesma numeração que o jogo usa
+        public static int[] ConnectedPads() {
+            System.Collections.Generic.List<int> list = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < 4; i++) {
+                byte[] state = new byte[16];
+                int r;
+                try { r = XInputGetState14(i, state); } catch (DllNotFoundException) { r = XInputGetState910(i, state); }
+                if (r == 0) list.Add(i);
+            }
+            return list.ToArray();
+        }
+    }
+
+    // Selo do jogador: círculo com o número na cor do jogador + nome ao lado.
+    public class KitPlayerTag : Control {
+        public string Number = "1"; public Color Badge = Theme.Accent;
+        public KitPlayerTag() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); }
+        protected override void OnPaint(PaintEventArgs e) {
+            Graphics g = e.Graphics; g.Clear(BackColor); g.SmoothingMode = SmoothingMode.AntiAlias;
+            float d = 26, y = (Height - d) / 2f;
+            using (SolidBrush b = new SolidBrush(Badge)) g.FillEllipse(b, 0, y, d, d);
+            using (Font f = new Font(Font.FontFamily, Font.Size - 1, FontStyle.Bold))
+                TextRenderer.DrawText(g, Number, f, new Rectangle(0, (int)y, (int)d, (int)d), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, Text, Font, new Rectangle((int)d + 12, 0, Width - (int)d - 12, Height), Theme.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPrefix);
+        }
+    }
+
+    // Dispositivo fixo (sem moldura, para não parecer um campo desligado): ícone + texto.
+    public class KitDeviceLabel : Control {
+        public string Icon = "keyboard"; public Color TextColor = Theme.TextSoft;
+        public KitDeviceLabel() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); }
+        protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
+        protected override void OnPaint(PaintEventArgs e) {
+            Graphics g = e.Graphics; g.Clear(BackColor);
+            Theme.Icon(g, Icon, new PointF(14 + 10, Height / 2f), TextColor);
+            TextRenderer.DrawText(g, Text, Font, new Rectangle(44, 0, Width - 44, Height), TextColor, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        }
+    }
+
+    // Abas do painel: texto, sublinhado vermelho na aba ativa.
+    public class KitTabs : Control {
+        string[] items = new string[0]; int selected, hover = -1;
+        public event EventHandler SelectedIndexChanged;
+        public KitTabs() {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Cursor = Cursors.Hand;
+        }
+        public string[] Items { get { return items; } set { items = value ?? new string[0]; Invalidate(); } }
+        public int SelectedIndex {
+            get { return selected; }
+            set { if (value != selected) { selected = value; Invalidate(); if (SelectedIndexChanged != null) SelectedIndexChanged(this, EventArgs.Empty); } }
+        }
+        Rectangle Slot(Graphics g, int i) {
+            int x = 0;
+            for (int k = 0; k < i; k++) x += TextRenderer.MeasureText(g, items[k], Font).Width + 28;
+            return new Rectangle(x, 0, TextRenderer.MeasureText(g, items[i], Font).Width + 4, Height);
+        }
+        int HitTest(Point p) {
+            using (Graphics g = CreateGraphics()) for (int i = 0; i < items.Length; i++) if (Slot(g, i).Contains(p)) return i;
+            return -1;
+        }
+        protected override void OnMouseMove(MouseEventArgs e) { int h = HitTest(e.Location); if (h != hover) { hover = h; Invalidate(); } base.OnMouseMove(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = -1; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { int h = HitTest(e.Location); if (h >= 0) SelectedIndex = h; base.OnMouseDown(e); }
+        protected override void OnPaint(PaintEventArgs e) {
+            Graphics g = e.Graphics;
+            g.Clear(BackColor);
+            using (Pen line = new Pen(Theme.Border)) g.DrawLine(line, 0, Height - 1, Width, Height - 1);
+            for (int i = 0; i < items.Length; i++) {
+                Rectangle r = Slot(g, i);
+                Color c = i == selected ? Theme.Text : (i == hover ? Theme.TextSoft : Theme.Muted);
+                TextRenderer.DrawText(g, items[i], Font, new Rectangle(r.X, 0, r.Width, Height - 4), c, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPrefix);
+                if (i == selected) using (SolidBrush b = new SolidBrush(Theme.Accent)) g.FillRectangle(b, r.X, Height - 3, r.Width, 3);
+            }
+        }
     }
 
     // Tecla de atalho global (ex.: F6 enquanto o jogo roda). Pressed dispara na thread da interface.
@@ -80,6 +157,42 @@ namespace Bo1KitUi {
                 pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
                 g.DrawLines(pen, new PointF[] { new PointF(c.X - size * 0.5f, c.Y), new PointF(c.X - size * 0.15f, c.Y + size * 0.35f), new PointF(c.X + size * 0.5f, c.Y - size * 0.35f) });
             }
+        }
+        // Ícones do kit: traço de 1.5 px, caixa de 18 px, centrados em c
+        public static void Icon(Graphics g, string name, PointF c, Color color) {
+            SmoothingMode old = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (Pen pen = new Pen(color, 1.5f)) using (SolidBrush b = new SolidBrush(color)) {
+                pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
+                float x = c.X, y = c.Y;
+                if (name == "keyboard") {
+                    using (GraphicsPath gp = Round(new RectangleF(x - 9, y - 6, 18, 12), 2.5f)) g.DrawPath(pen, gp);
+                    for (int r = 0; r < 2; r++) for (int k = 0; k < 4; k++) g.FillRectangle(b, x - 6.2f + k * 3.6f, y - 3.4f + r * 2.9f, 1.6f, 1.6f);
+                    g.DrawLine(pen, x - 3.5f, y + 3f, x + 3.5f, y + 3f);
+                } else if (name == "gamepad") {
+                    using (GraphicsPath gp = new GraphicsPath()) {
+                        gp.AddArc(x - 9.5f, y - 5.5f, 8, 8, 180, 90);
+                        gp.AddLine(x - 5.5f, y - 5.5f, x + 5.5f, y - 5.5f);
+                        gp.AddArc(x + 1.5f, y - 5.5f, 8, 8, 270, 90);
+                        gp.AddBezier(x + 9.5f, y - 1.5f, x + 10.5f, y + 4f, x + 9.5f, y + 7f, x + 7f, y + 6.5f);
+                        gp.AddBezier(x + 7f, y + 6.5f, x + 5f, y + 6f, x + 4f, y + 3f, x + 2.5f, y + 3f);
+                        gp.AddLine(x + 2.5f, y + 3f, x - 2.5f, y + 3f);
+                        gp.AddBezier(x - 2.5f, y + 3f, x - 4f, y + 3f, x - 5f, y + 6f, x - 7f, y + 6.5f);
+                        gp.AddBezier(x - 7f, y + 6.5f, x - 9.5f, y + 7f, x - 10.5f, y + 4f, x - 9.5f, y - 1.5f);
+                        gp.CloseFigure();
+                        g.DrawPath(pen, gp);
+                    }
+                    g.DrawLine(pen, x - 5.5f, y - 2.2f, x - 5.5f, y + 1.2f);
+                    g.DrawLine(pen, x - 7.2f, y - 0.5f, x - 3.8f, y - 0.5f);
+                    g.FillEllipse(b, x + 4.2f, y - 2.6f, 2f, 2f);
+                    g.FillEllipse(b, x + 2.2f, y - 0.4f, 2f, 2f);
+                } else if (name == "copy") {
+                    using (GraphicsPath gp = Round(new RectangleF(x - 3.5f, y - 4.5f, 9, 11), 2)) g.DrawPath(pen, gp);
+                    g.DrawLines(pen, new PointF[] { new PointF(x - 6f, y + 2.5f), new PointF(x - 6f, y - 6.5f), new PointF(x + 2f, y - 6.5f) });
+                } else if (name == "check") {
+                    Check(g, c, 10, color);
+                }
+            }
+            g.SmoothingMode = old;
         }
         public static string[] Split(string item) {
             string[] p = (item ?? "").Split(new char[] { '|' }, 2);
@@ -218,6 +331,7 @@ namespace Bo1KitUi {
     // Espaço/F4/Alt+Seta abrem a lista; Enter continua indo para o botão principal.
     public class KitSelect : Control {
         string[] items = new string[0]; int selected = -1; bool hover;
+        public string Icon;   // "gamepad", "keyboard"... desenhado antes do texto
         readonly KitPopup popup = new KitPopup();
         public event EventHandler SelectedIndexChanged;
 
@@ -258,7 +372,9 @@ namespace Bo1KitUi {
             g.Clear(hover || open ? Theme.SurfaceHi : Theme.Surface);
             Color border = Focused || open ? Theme.Focus : (hover ? Theme.BorderHi : Theme.Border);
             using (Pen p = new Pen(border)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
-            Rectangle tr = new Rectangle(14, 0, Width - 14 - 44, Height);
+            int tx = 14;
+            if (!string.IsNullOrEmpty(Icon)) { Theme.Icon(g, Icon, new PointF(14 + 10, Height / 2f), Theme.TextSoft); tx = 44; }
+            Rectangle tr = new Rectangle(tx, 0, Width - tx - 44, Height);
             if (selected >= 0 && selected < items.Length) {
                 string[] t = Theme.Split(items[selected]);
                 TextRenderer.DrawText(g, t[0], Font, tr, Theme.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
@@ -298,6 +414,12 @@ namespace Bo1KitUi {
                     g.DrawLine(pen, cx - h, cy - h, cx + h, cy + h);
                     g.DrawLine(pen, cx - h, cy + h, cx + h, cy - h);
                 }
+                return;
+            }
+            if (icon == "copy" || icon == "check") {
+                Theme.Icon(g, icon, new PointF(x + 6, cy), icon == "check" ? Theme.Text : c);
+                TextRenderer.DrawText(g, Text, Font, new Rectangle(32, 0, Width - 32, Height), icon == "check" ? Theme.Text : c,
+                    TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPrefix);
                 return;
             }
             // prancheta: corpo arredondado + presilha no topo
@@ -364,6 +486,7 @@ $Script:KitUi = @{
     Border   = [System.Drawing.Color]::FromArgb(52, 57, 67)
     Text     = [System.Drawing.Color]::FromArgb(236, 237, 238)
     Muted    = [System.Drawing.Color]::FromArgb(155, 161, 166)
+    TextSoft = [System.Drawing.Color]::FromArgb(206, 209, 213)
     Accent   = [System.Drawing.Color]::FromArgb(196, 30, 36)
     AccentHi = [System.Drawing.Color]::FromArgb(222, 46, 52)
     Focus    = [System.Drawing.Color]::FromArgb(118, 125, 138)   # borda do campo em foco (neutra: vermelho parece erro)
@@ -400,6 +523,101 @@ function New-KitButton([string] $text, [bool] $primary) {
         $b.FlatAppearance.MouseOverBackColor = $Script:KitUi.Border
     }
     return $b
+}
+
+function New-KitInputField {
+    # Campo de texto do kit: moldura com borda que acende no foco. Com -Chips vira uma lista suspensa (recentes)
+    # editável; com -PasteButton ganha um botão "Colar" dentro do campo; com -ChipRemove, um X que remove o item salvo.
+    # Devolve @{ Controls = controles para empilhar; Box = TextBox }
+    param(
+        [string] $InputText = '',
+        [string] $Placeholder,
+        [float] $InputSize = 14,
+        [string] $InputLabel,
+        [string[]] $Chips,
+        [string[]] $ChipsDetail,
+        [scriptblock] $ChipRemove,
+        [string] $ChipRemoveTip,
+        [switch] $PasteButton,
+        [string] $PasteLabel = 'Paste',
+        [scriptblock] $PasteFilter,
+        [int] $Width = $Script:KitUi.Width
+    )
+    $ui = $Script:KitUi
+    $controls = @()
+# Campo: moldura com borda que acende no foco. Com -Chips vira uma lista suspensa (recentes) editável; com
+# -PasteButton ganha um botão "Colar" ao lado, da mesma altura e no estilo dos outros botões.
+    if ($InputLabel) { $controls += (New-KitLabel $InputLabel (New-KitFont 9.5 'Bold') $ui.Muted 14 0) }
+    $rowHeight = if ($InputSize -ge 13) { 48 } else { 40 }
+    $row = New-Object System.Windows.Forms.Panel
+    $row.Size = New-Object System.Drawing.Size($Width, $rowHeight)
+    $row.Margin = New-Object System.Windows.Forms.Padding(0, $(if ($InputLabel) { 6 } else { 14 }), 0, 0)
+    $frame = New-Object System.Windows.Forms.Panel
+    $frame.BackColor = $ui.Border; $frame.Padding = New-Object System.Windows.Forms.Padding(1); $frame.Dock = 'Fill'
+    $inner = New-Object System.Windows.Forms.Panel
+    $inner.Dock = 'Fill'; $inner.BackColor = $ui.Surface; $inner.Padding = New-Object System.Windows.Forms.Padding(14, 0, 0, 0)
+    $inner.Cursor = [System.Windows.Forms.Cursors]::IBeam
+    $box = New-Object System.Windows.Forms.TextBox
+    $box.BorderStyle = 'None'; $box.Dock = 'Fill'; $box.BackColor = $ui.Surface; $box.ForeColor = $ui.Text
+    $box.Font = New-KitFont $InputSize; $box.Text = $InputText
+    $boxWrap = New-Object System.Windows.Forms.Panel
+    $boxWrap.Dock = 'Fill'; $boxWrap.BackColor = $ui.Surface; $boxWrap.Cursor = [System.Windows.Forms.Cursors]::IBeam
+    $boxWrap.Padding = New-Object System.Windows.Forms.Padding(0, [int](($rowHeight - 2 - $box.PreferredHeight) / 2), 10, 0)
+    $boxWrap.Controls.Add($box); $inner.Controls.Add($boxWrap)
+    # clicar em qualquer parte vazia do campo põe o cursor no texto
+    $focusBox = { $box.Focus() | Out-Null; $box.SelectionStart = $box.Text.Length }.GetNewClosure()
+    $inner.Add_MouseDown($focusBox); $boxWrap.Add_MouseDown($focusBox)
+    # Dock: o último adicionado encosta primeiro na direita -> ordem visual: [texto][Colar]|[seta]
+    if ($Chips) {
+        $drop = New-Object Bo1KitUi.KitDropButton
+        $drop.Dock = 'Right'; $drop.Width = 44; $drop.BackColor = $ui.Surface; $drop.Font = New-KitFont 11
+        $items = for ($i = 0; $i -lt $Chips.Count; $i++) { if ($ChipsDetail -and $ChipsDetail[$i]) { "$($Chips[$i])|$($ChipsDetail[$i])" } else { $Chips[$i] } }
+        $drop.Items = [string[]]@($items); $drop.TwoLine = [bool]$ChipsDetail; $drop.DropAnchor = $frame; $drop.FocusBack = $box
+        $drop.Add_ItemPicked({ $box.Text = $drop.PickedText; $box.SelectionStart = $box.Text.Length }.GetNewClosure())
+        $box.Add_KeyDown({
+            param($s, $e)
+            if (($e.Alt -and $e.KeyCode -eq 'Down') -or $e.KeyCode -eq 'F4') { $drop.Toggle(); $e.Handled = $true }
+        }.GetNewClosure())
+    }
+    if ($Chips -and $ChipRemove) {
+        # X: remove dos salvos o IP que está no campo. Só aparece quando o texto é um item salvo.
+        $remove = New-Object Bo1KitUi.KitFieldButton
+        $remove.Dock = 'Right'; $remove.BackColor = $ui.Surface; $remove.Font = New-KitFont 10; $remove.Icon = 'x'
+        if ($ChipRemoveTip) { (New-Object System.Windows.Forms.ToolTip).SetToolTip($remove, $ChipRemoveTip) }
+        $syncRemove = { $remove.Visible = @($drop.Items | ForEach-Object { ($_ -split '\|', 2)[0] }) -contains $box.Text.Trim() }.GetNewClosure()
+        $box.Add_TextChanged($syncRemove); & $syncRemove
+        $remove.Add_Click({
+            $value = $box.Text.Trim()
+            if (& $ChipRemove $value) {
+                $drop.Items = [string[]]@($drop.Items | Where-Object { ($_ -split '\|', 2)[0] -ne $value })
+                $box.Text = ''
+                if (-not $drop.Items.Count) { $drop.Visible = $false }
+            }
+            $box.Focus() | Out-Null; $box.SelectionStart = $box.Text.Length
+        }.GetNewClosure())
+        $inner.Controls.Add($remove)
+    }
+    if ($PasteButton) {
+        $paste = New-Object Bo1KitUi.KitFieldButton
+        $paste.Dock = 'Right'; $paste.BackColor = $ui.Surface; $paste.Font = New-KitFont 10; $paste.Text = $PasteLabel
+        $paste.Add_Click({
+            $clip = [System.Windows.Forms.Clipboard]::GetText()
+            if ($PasteFilter) { $clip = & $PasteFilter $clip }
+            if ($clip) { $box.Text = "$clip".Trim() }
+            $box.Focus() | Out-Null; $box.SelectionStart = $box.Text.Length
+        }.GetNewClosure())
+        $inner.Controls.Add($paste)
+    }
+    if ($Chips) { $inner.Controls.Add($drop) }
+    $frame.Controls.Add($inner); $row.Controls.Add($frame)
+    $controls += $row
+    $box.Add_GotFocus({ $frame.BackColor = $ui.Focus }.GetNewClosure())
+    $box.Add_LostFocus({ $frame.BackColor = $ui.Border }.GetNewClosure())
+    if ($Placeholder) {
+        # Texto de exemplo (EM_SETCUEBANNER)
+        $box.Add_HandleCreated({ param($s, $e) [void][Bo1KitUi.Native]::SendMessage($s.Handle, 0x1501, [IntPtr]1, $Placeholder) }.GetNewClosure())
+    }
+    return @{ Controls = $controls; Box = $box }
 }
 
 function Show-KitDialog {
@@ -473,80 +691,15 @@ function Show-KitDialog {
         $stack.Controls.Add($bigLabel)
     }
 
-    # Campo: moldura com borda que acende no foco. Com -Chips vira uma lista suspensa (recentes) editável; com
-    # -PasteButton ganha um botão "Colar" ao lado, da mesma altura e no estilo dos outros botões.
     $box = $null
     if ($PSBoundParameters.ContainsKey('InputText')) {
-        if ($InputLabel) { $stack.Controls.Add((New-KitLabel $InputLabel (New-KitFont 9.5 'Bold') $ui.Muted 14 0)) }
-        $rowHeight = if ($InputSize -ge 13) { 48 } else { 40 }
-        $row = New-Object System.Windows.Forms.Panel
-        $row.Size = New-Object System.Drawing.Size($ui.Width, $rowHeight)
-        $row.Margin = New-Object System.Windows.Forms.Padding(0, $(if ($InputLabel) { 6 } else { 14 }), 0, 0)
-        $frame = New-Object System.Windows.Forms.Panel
-        $frame.BackColor = $ui.Border; $frame.Padding = New-Object System.Windows.Forms.Padding(1); $frame.Dock = 'Fill'
-        $inner = New-Object System.Windows.Forms.Panel
-        $inner.Dock = 'Fill'; $inner.BackColor = $ui.Surface; $inner.Padding = New-Object System.Windows.Forms.Padding(14, 0, 0, 0)
-        $inner.Cursor = [System.Windows.Forms.Cursors]::IBeam
-        $box = New-Object System.Windows.Forms.TextBox
-        $box.BorderStyle = 'None'; $box.Dock = 'Fill'; $box.BackColor = $ui.Surface; $box.ForeColor = $ui.Text
-        $box.Font = New-KitFont $InputSize; $box.Text = $InputText
-        $boxWrap = New-Object System.Windows.Forms.Panel
-        $boxWrap.Dock = 'Fill'; $boxWrap.BackColor = $ui.Surface; $boxWrap.Cursor = [System.Windows.Forms.Cursors]::IBeam
-        $boxWrap.Padding = New-Object System.Windows.Forms.Padding(0, [int](($rowHeight - 2 - $box.PreferredHeight) / 2), 10, 0)
-        $boxWrap.Controls.Add($box); $inner.Controls.Add($boxWrap)
-        # clicar em qualquer parte vazia do campo põe o cursor no texto
-        $focusBox = { $box.Focus() | Out-Null; $box.SelectionStart = $box.Text.Length }.GetNewClosure()
-        $inner.Add_MouseDown($focusBox); $boxWrap.Add_MouseDown($focusBox)
-        # Dock: o último adicionado encosta primeiro na direita -> ordem visual: [texto][Colar]|[seta]
-        if ($Chips) {
-            $drop = New-Object Bo1KitUi.KitDropButton
-            $drop.Dock = 'Right'; $drop.Width = 44; $drop.BackColor = $ui.Surface; $drop.Font = New-KitFont 11
-            $items = for ($i = 0; $i -lt $Chips.Count; $i++) { if ($ChipsDetail -and $ChipsDetail[$i]) { "$($Chips[$i])|$($ChipsDetail[$i])" } else { $Chips[$i] } }
-            $drop.Items = [string[]]@($items); $drop.TwoLine = [bool]$ChipsDetail; $drop.DropAnchor = $frame; $drop.FocusBack = $box
-            $drop.Add_ItemPicked({ $box.Text = $drop.PickedText; $box.SelectionStart = $box.Text.Length }.GetNewClosure())
-            $box.Add_KeyDown({
-                param($s, $e)
-                if (($e.Alt -and $e.KeyCode -eq 'Down') -or $e.KeyCode -eq 'F4') { $drop.Toggle(); $e.Handled = $true }
-            }.GetNewClosure())
+        $fieldArgs = @{}
+        foreach ($k in 'InputText', 'Placeholder', 'InputSize', 'InputLabel', 'Chips', 'ChipsDetail', 'ChipRemove', 'ChipRemoveTip', 'PasteButton', 'PasteLabel', 'PasteFilter') {
+            if ($PSBoundParameters.ContainsKey($k)) { $fieldArgs[$k] = $PSBoundParameters[$k] }
         }
-        if ($Chips -and $ChipRemove) {
-            # X: remove dos salvos o IP que está no campo. Só aparece quando o texto é um item salvo.
-            $remove = New-Object Bo1KitUi.KitFieldButton
-            $remove.Dock = 'Right'; $remove.BackColor = $ui.Surface; $remove.Font = New-KitFont 10; $remove.Icon = 'x'
-            if ($ChipRemoveTip) { (New-Object System.Windows.Forms.ToolTip).SetToolTip($remove, $ChipRemoveTip) }
-            $syncRemove = { $remove.Visible = @($drop.Items | ForEach-Object { ($_ -split '\|', 2)[0] }) -contains $box.Text.Trim() }.GetNewClosure()
-            $box.Add_TextChanged($syncRemove); & $syncRemove
-            $remove.Add_Click({
-                $value = $box.Text.Trim()
-                if (& $ChipRemove $value) {
-                    $drop.Items = [string[]]@($drop.Items | Where-Object { ($_ -split '\|', 2)[0] -ne $value })
-                    $box.Text = ''
-                    if (-not $drop.Items.Count) { $drop.Visible = $false }
-                }
-                $box.Focus() | Out-Null; $box.SelectionStart = $box.Text.Length
-            }.GetNewClosure())
-            $inner.Controls.Add($remove)
-        }
-        if ($PasteButton) {
-            $paste = New-Object Bo1KitUi.KitFieldButton
-            $paste.Dock = 'Right'; $paste.BackColor = $ui.Surface; $paste.Font = New-KitFont 10; $paste.Text = $PasteLabel
-            $paste.Add_Click({
-                $clip = [System.Windows.Forms.Clipboard]::GetText()
-                if ($PasteFilter) { $clip = & $PasteFilter $clip }
-                if ($clip) { $box.Text = "$clip".Trim() }
-                $box.Focus() | Out-Null; $box.SelectionStart = $box.Text.Length
-            }.GetNewClosure())
-            $inner.Controls.Add($paste)
-        }
-        if ($Chips) { $inner.Controls.Add($drop) }
-        $frame.Controls.Add($inner); $row.Controls.Add($frame)
-        $stack.Controls.Add($row)
-        $box.Add_GotFocus({ $frame.BackColor = $ui.Focus }.GetNewClosure())
-        $box.Add_LostFocus({ $frame.BackColor = $ui.Border }.GetNewClosure())
-        if ($Placeholder) {
-            # Texto de exemplo (EM_SETCUEBANNER)
-            $box.Add_HandleCreated({ param($s, $e) [void][Bo1KitUi.Native]::SendMessage($s.Handle, 0x1501, [IntPtr]1, $Placeholder) }.GetNewClosure())
-        }
+        $field = New-KitInputField @fieldArgs
+        foreach ($c in $field.Controls) { $stack.Controls.Add($c) }
+        $box = $field.Box
     }
     # Lista de escolha (select próprio, no tema): escala para quantas opções forem precisas, com rolagem
     $choiceBox = $null
@@ -612,4 +765,130 @@ function Show-KitDialog {
         Checked = $(if ($check) { $check.Checked } else { $false }); Choice = $(if ($choiceBox) { $choiceBox.SelectedIndex } else { $null }) }
     $form.Dispose()
     return $result
+}
+
+function Show-KitHub {
+    # Painel único do kit (F6 no jogo): abas com páginas. Cada aba é @{ Name = 'Online'; Build = { param($page) ... } }:
+    # o Build empilha controles na página (FlowLayoutPanel, largura $Script:KitUi.Width). $Script:KitHubForm fecha o painel.
+    param(
+        [string] $Title = 'Black Ops Split-Screen Kit',
+        [Parameter(Mandatory)] [string] $Heading,
+        [Parameter(Mandatory)] [object[]] $Tabs,
+        [int] $Tab = 0,
+        [string] $IconPath,
+        [string] $CloseLabel = 'Close'
+    )
+    $ui = $Script:KitUi
+    $form = New-Object System.Windows.Forms.Form
+    $form.Text = $Title; $form.BackColor = $ui.Bg; $form.ForeColor = $ui.Text
+    $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false; $form.MinimizeBox = $false
+    $form.StartPosition = 'CenterScreen'; $form.TopMost = $true; $form.ShowInTaskbar = $true; $form.KeyPreview = $true
+    $form.AutoSize = $true; $form.AutoSizeMode = 'GrowAndShrink'; $form.Padding = New-Object System.Windows.Forms.Padding(28, 14, 28, 22)
+    $form.Font = New-KitFont 10; $form.AutoScaleMode = 'Dpi'
+    if ($IconPath -and (Test-Path -LiteralPath $IconPath)) { try { $form.Icon = New-Object System.Drawing.Icon($IconPath) } catch { } }
+    $form.Add_HandleCreated({
+        param($s, $e)
+        $one = 1; $round = 2; $bg = 0x00181412
+        [void][Bo1KitUi.Native]::DwmSetWindowAttribute($s.Handle, 20, [ref]$one, 4)
+        [void][Bo1KitUi.Native]::DwmSetWindowAttribute($s.Handle, 33, [ref]$round, 4)
+        [void][Bo1KitUi.Native]::DwmSetWindowAttribute($s.Handle, 35, [ref]$bg, 4)
+    })
+    $Script:KitHubForm = $form
+
+    $stack = New-Object System.Windows.Forms.FlowLayoutPanel
+    $stack.FlowDirection = 'TopDown'; $stack.WrapContents = $false; $stack.AutoSize = $true; $stack.AutoSizeMode = 'GrowAndShrink'
+    $stack.BackColor = $ui.Bg; $stack.Margin = New-Object System.Windows.Forms.Padding(0)
+    $stack.Location = New-Object System.Drawing.Point($form.Padding.Left, $form.Padding.Top)
+    $form.Controls.Add($stack)
+
+    # O título da janela já diz o nome do kit (com o ícone): sem cabeçalho repetido, as abas abrem o conteúdo
+    $tabBar = New-Object Bo1KitUi.KitTabs
+    $tabBar.Size = New-Object System.Drawing.Size($ui.Width, 38); $tabBar.BackColor = $ui.Bg
+    $tabBar.Font = New-KitFont 10.5 'Bold'; $tabBar.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 10)
+    $tabBar.Items = [string[]]@($Tabs | ForEach-Object { $_.Name })
+    $stack.Controls.Add($tabBar)
+
+    # Páginas: todas com a altura da maior, para o painel não mudar de tamanho ao trocar de aba
+    $host_ = New-Object System.Windows.Forms.Panel
+    $host_.BackColor = $ui.Bg; $host_.Margin = New-Object System.Windows.Forms.Padding(0)
+    $pages = @()
+    foreach ($t in $Tabs) {
+        $page = New-Object System.Windows.Forms.FlowLayoutPanel
+        $page.FlowDirection = 'TopDown'; $page.WrapContents = $false; $page.AutoSize = $true; $page.AutoSizeMode = 'GrowAndShrink'
+        $page.BackColor = $ui.Bg; $page.Margin = New-Object System.Windows.Forms.Padding(0); $page.Location = New-Object System.Drawing.Point(0, 0)
+        & $t.Build $page
+        $page.Visible = $false
+        $host_.Controls.Add($page); $pages += $page
+    }
+    $maxH = ($pages | ForEach-Object { $_.GetPreferredSize([System.Drawing.Size]::Empty).Height } | Measure-Object -Maximum).Maximum
+    $host_.Size = New-Object System.Drawing.Size($ui.Width, [int]$maxH)
+    $stack.Controls.Add($host_)
+
+    $footer = New-Object System.Windows.Forms.FlowLayoutPanel
+    $footer.FlowDirection = 'RightToLeft'; $footer.AutoSize = $false; $footer.WrapContents = $false
+    $footer.Size = New-Object System.Drawing.Size($ui.Width, 40); $footer.Margin = New-Object System.Windows.Forms.Padding(0, 18, 0, 0)
+    $close = New-KitButton $CloseLabel $false
+    $close.Add_Click({ $form.Close() }.GetNewClosure())
+    $footer.Controls.Add($close); $form.CancelButton = $close
+    $stack.Controls.Add($footer)
+
+    $show = {
+        param($i)
+        for ($k = 0; $k -lt $pages.Count; $k++) { $pages[$k].Visible = ($k -eq $i) }
+        $form.AcceptButton = $pages[$i].Tag
+        $first = $pages[$i].Controls | Where-Object { $_.Tag -eq 'focus' } | Select-Object -First 1
+        if ($first) { $first.Focus() | Out-Null }
+    }.GetNewClosure()
+    $tabBar.Add_SelectedIndexChanged({ & $show $tabBar.SelectedIndex }.GetNewClosure())
+    # Ctrl+Tab troca de aba
+    $form.Add_KeyDown({
+        param($s, $e)
+        if ($e.Control -and $e.KeyCode -eq 'Tab') { $tabBar.SelectedIndex = ($tabBar.SelectedIndex + $(if ($e.Shift) { $pages.Count - 1 } else { 1 })) % $pages.Count; $e.Handled = $true }
+    }.GetNewClosure())
+    $tabBar.SelectedIndex = [Math]::Max(0, [Math]::Min($Tab, $pages.Count - 1))
+    $form.Add_Shown({ $form.Activate(); & $show $tabBar.SelectedIndex }.GetNewClosure())
+    [void]$form.ShowDialog()
+    $form.Dispose()
+    $Script:KitHubForm = $null
+}
+
+# ---- Peças do painel (mesmo vocabulário em todas as abas)
+
+function New-KitSectionTitle([string] $text, [int] $top = 8) {
+    $l = New-KitLabel $text (New-KitFont 11 'Bold' 'Segoe UI Semibold') $Script:KitUi.Text $top 0
+    return $l
+}
+
+function New-KitDivider([int] $top = 18, [int] $bottom = 14) {
+    $d = New-Object System.Windows.Forms.Panel
+    $d.Size = New-Object System.Drawing.Size($Script:KitUi.Width, 1); $d.BackColor = $Script:KitUi.Border
+    $d.Margin = New-Object System.Windows.Forms.Padding(0, $top, 0, $bottom)
+    return $d
+}
+
+function New-KitRow([int] $height, [int] $top = 0) {
+    # Linha de largura total com dois lados: Left (encosta à esquerda) e Right (encosta à direita), centrados na altura
+    $row = New-Object System.Windows.Forms.TableLayoutPanel
+    $row.ColumnCount = 2; $row.RowCount = 1
+    [void]$row.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('Percent', 100)))
+    [void]$row.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('AutoSize')))
+    [void]$row.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('Absolute', $height)))
+    $row.Size = New-Object System.Drawing.Size($Script:KitUi.Width, $height)
+    $row.Margin = New-Object System.Windows.Forms.Padding(0, $top, 0, 0); $row.BackColor = $Script:KitUi.Bg
+    return $row
+}
+
+function New-KitActionRow([string] $title, [string] $text, $button) {
+    # Linha de ação: título + explicação à esquerda, botão à direita
+    $row = New-KitRow 76
+    $left = New-Object System.Windows.Forms.FlowLayoutPanel
+    $left.FlowDirection = 'TopDown'; $left.WrapContents = $false; $left.AutoSize = $true; $left.Anchor = 'Left'
+    $left.Margin = New-Object System.Windows.Forms.Padding(0); $left.BackColor = $Script:KitUi.Bg
+    $t = New-KitLabel $title (New-KitFont 10.5 'Bold' 'Segoe UI Semibold') $Script:KitUi.Text 0 0
+    $d = New-KitLabel $text (New-KitFont 9) $Script:KitUi.Muted 3 0
+    $d.MaximumSize = New-Object System.Drawing.Size(($Script:KitUi.Width - $button.Width - 28), 0)
+    $left.Controls.Add($t); $left.Controls.Add($d)
+    $button.Anchor = 'Right'; $button.Margin = New-Object System.Windows.Forms.Padding(12, 0, 0, 0)
+    $row.Controls.Add($left, 0, 0); $row.Controls.Add($button, 1, 0)
+    return $row
 }
