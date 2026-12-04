@@ -78,7 +78,7 @@ $branch = (& git rev-parse --abbrev-ref HEAD).Trim()
 Invoke-Git push -q origin $branch
 Invoke-Git tag $Version
 Invoke-Git push -q origin $Version
-$body = if (Test-Path -LiteralPath $Notes) { Get-Content -Raw -LiteralPath $Notes } else { $Notes }
+$body = if (Test-Path -LiteralPath $Notes) { Get-Content -Raw -Encoding UTF8 -LiteralPath $Notes } else { $Notes }
 $body += @"
 
 
