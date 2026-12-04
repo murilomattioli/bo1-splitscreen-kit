@@ -20,7 +20,7 @@
 #>
 param(
     [string] $GameDir,
-    [string] $InstallDir = (Join-Path $env:LOCALAPPDATA 'OpenBLOPS-BO1'),
+    [string] $InstallDir = (Join-Path $env:LOCALAPPDATA 'OpenBLOPS-Kit'),
     [switch] $NoSteam,              # não mexe no Steam
     [switch] $Yes,                  # não pergunta antes de fechar o Steam
     [string] $Resolution,           # ex.: 1920x1080 (padrão: a do monitor principal)
@@ -107,14 +107,14 @@ if ($SteamRefresh) {
     trap {
         $msg = $_.Exception.Message
         try { Add-Content -LiteralPath (Join-Path $InstallDir 'update.log') -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + "  install -SteamRefresh falhou: $msg") -Encoding UTF8 } catch { }
-        [void](Show-KitDialog -IconPath (Join-Path $InstallDir 'art\icon.ico') -Title 'Black Ops Split-Screen Kit' -Heading (L 'steam.refresh.fail.heading') -Text (L 'steam.refresh.fail.text' $msg) -Buttons (L 'common.close'))
+        [void](Show-KitDialog -IconPath (Join-Path $InstallDir 'art\icon.ico') -Title 'OpenBLOPS Kit' -Heading (L 'steam.refresh.fail.heading') -Text (L 'steam.refresh.fail.text' $msg) -Buttons (L 'common.close'))
         exit 1
     }
     if (-not (Test-Path -LiteralPath (Join-Path $InstallDir 'launch-args.txt'))) { throw (L 'inst.oldinstall') }
 }
 $version = Get-Content -Raw -LiteralPath (Join-Path $kit 'VERSION.txt')
 
-Write-Host "Black Ops 1 Split-Screen Kit" -ForegroundColor White
+Write-Host "OpenBLOPS Kit" -ForegroundColor White
 Write-Host (($version.Trim() -split "`n")[0..1] -join ' · ')
 Write-Host (L 'inst.lang' $Script:KitLanguages[$lang])
 
@@ -332,7 +332,7 @@ if ($SteamRefresh) {
         }
         exit 0
     }
-    [void](Show-KitDialog -IconPath $iconPath -Title 'Black Ops Split-Screen Kit' -Heading (L 'steam.refresh.done.heading') -Text (L 'steam.refresh.done.text') -Buttons (L 'common.close'))
+    [void](Show-KitDialog -IconPath $iconPath -Title 'OpenBLOPS Kit' -Heading (L 'steam.refresh.done.heading') -Text (L 'steam.refresh.done.text') -Buttons (L 'common.close'))
     exit 0
 }
 Write-Host ("`n" + (L 'inst.done')) -ForegroundColor Green

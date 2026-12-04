@@ -1,4 +1,4 @@
-# 🎮 Black Ops Split-Screen Kit
+# 🎮 OpenBLOPS Kit
 
 [English](README.md) · **Português (Brasil)**
 
@@ -36,9 +36,9 @@ biblioteca do Steam e cria os atalhos para tela dividida e para jogar online por
 
 ### 1. Baixar e extrair
 
-[![Baixar ZIP](https://img.shields.io/badge/Baixar-ZIP-2ea44f?style=for-the-badge&logo=github)](https://github.com/murilomattioli/bo1-splitscreen-kit/releases/latest/download/bo1-splitscreen-kit.zip)
+[![Baixar ZIP](https://img.shields.io/badge/Baixar-ZIP-2ea44f?style=for-the-badge&logo=github)](https://github.com/murilomattioli/openblops-kit/releases/latest/download/openblops-kit.zip)
 
-O botão sempre baixa a versão mais recente ([todas as versões](https://github.com/murilomattioli/bo1-splitscreen-kit/releases)).
+O botão sempre baixa a versão mais recente ([todas as versões](https://github.com/murilomattioli/openblops-kit/releases)).
 
 Clique com o botão direito no ZIP → **Extrair Tudo** ([ajuda](https://support.microsoft.com/pt-br/windows/zip-and-unzip-files-8d28fa72-f2f9-712f-67df-f80cf89fd4e5)).
 
@@ -216,7 +216,7 @@ partida nova. Para evitar, entre no começo da rodada 1, para o host não ficar 
 
 Se o jogo fechar com erro, o iniciador pergunta se você quer enviar um relatório com os logs do jogo. O seu nome de
 usuário do Windows, o nome do PC e parte dos IPs são removidos automaticamente. Não precisa de conta no GitHub: o
-relatório vira uma [issue](https://github.com/murilomattioli/bo1-splitscreen-kit/issues) com um clique. Se o envio
+relatório vira uma [issue](https://github.com/murilomattioli/openblops-kit/issues) com um clique. Se o envio
 falhar, o kit salva um `.zip` dos logs na Área de Trabalho e abre o formulário do GitHub já preenchido.
 
 <img src="docs/img/crash-pt-BR.png" alt="Janela de relatório de erro com descrição opcional e aviso de privacidade" width="420"> &nbsp;
@@ -231,7 +231,7 @@ Você também pode apertar **`F6`** dentro do jogo → **Ajuda** → **Reportar 
 <details>
 <summary><b>🌐 Como trocar o idioma do kit?</b></summary>
 
-Rode o `install` de novo com `-Language`, ou apague o arquivo `language.txt` dentro de `%LOCALAPPDATA%\OpenBLOPS-BO1`
+Rode o `install` de novo com `-Language`, ou apague o arquivo `language.txt` dentro de `%LOCALAPPDATA%\OpenBLOPS-Kit`
 para o iniciador perguntar de novo na próxima abertura:
 
 ```powershell
@@ -278,7 +278,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Resolution 2560x1440 -Re
 Cole isto na barra de endereço do Explorador de Arquivos:
 
 ```text
-%LOCALAPPDATA%\OpenBLOPS-BO1
+%LOCALAPPDATA%\OpenBLOPS-Kit
 ```
 
 </details>
@@ -306,7 +306,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
 **O que ele faz**
 
 - Acha o Black Ops em qualquer disco (bibliotecas do Steam, depois pastas comuns do Steam; uma janela para escolher a
-  pasta se as duas falharem) e instala em `%LOCALAPPDATA%\OpenBLOPS-BO1`.
+  pasta se as duas falharem) e instala em `%LOCALAPPDATA%\OpenBLOPS-Kit`.
   `main` e `zone` são links para a pasta do jogo, que nunca é copiada nem alterada.
 - Abre em janela sem borda (`r_noBorder 1`) na resolução e na taxa de atualização do monitor principal, com o limite de
   FPS igual à taxa de atualização, para o `Alt+Tab` não derrubar o jogo. Use `-ExclusiveFullscreen` para tela cheia exclusiva.
@@ -319,7 +319,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
   (`+set splitguest_controller`), abre o jogo e espera ele fechar. Enquanto o jogo roda, o `F6` abre o painel do kit,
   que grava em `kit-command.txt`; o jogo (patch `0003`) lê esse arquivo a cada ¼ de segundo e só executa `connect`,
   `disconnect`, `reconnect`, `password`, `set onlinegame`, `set systemlink` e `splitguest_controller`. Os atalhos do Menu Iniciar abrem direto; os da Área de Trabalho abrem pelo Steam (para o Steam Input).
-- Arquivos opcionais em `%LOCALAPPDATA%\OpenBLOPS-BO1`: `noupdate` (desliga verificação de atualização), `noreport`
+- Arquivos opcionais em `%LOCALAPPDATA%\OpenBLOPS-Kit`: `noupdate` (desliga verificação de atualização), `noreport`
   (desliga perguntas pós-jogo), `autoreport` (envia relatórios de crash sem perguntar), `nofeedback` (desliga a janela de
   feedback), `nosteamrefresh` (nunca oferece atualizar a biblioteca do Steam). A pasta `setup\` guarda uma cópia do
   instalador, para o iniciador atualizar as entradas do Steam (`install.ps1 -SteamRefresh`) sem o zip. O resultado das atualizações fica em `update.log`, os IPs recentes em `hosts.txt`, o controle do jogador 2 em `controller-p2.txt` e o idioma em `language.txt`.
@@ -332,7 +332,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
 |---|---|
 | `-Language en\|pt-BR\|es` | Define o idioma do kit e dos atalhos sem perguntar |
 | `-GameDir "<caminho>"` | Usa esta pasta do jogo em vez de procurar |
-| `-InstallDir "<caminho>"` | Pasta de instalação (padrão `%LOCALAPPDATA%\OpenBLOPS-BO1`) |
+| `-InstallDir "<caminho>"` | Pasta de instalação (padrão `%LOCALAPPDATA%\OpenBLOPS-Kit`) |
 | `-Resolution 1920x1080` | Resolução da janela (padrão: monitor principal) |
 | `-Refresh 165` | Taxa de atualização e limite de FPS (padrão: monitor principal) |
 | `-ExclusiveFullscreen` | Usa a tela cheia exclusiva original em vez da janela sem borda |

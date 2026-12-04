@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Fica na pasta de instalação (launch.ps1, com ui.ps1 ao lado) e é o alvo dos atalhos do Steam, da Área de Trabalho e
-  do Menu Iniciar, pelo BlackOpsKit.exe (KitLauncher.cs): roda em segundo plano e só mostra as janelas do kit (ui.ps1).
+  do Menu Iniciar, pelo OpenBLOPSKit.exe (KitLauncher.cs): roda em segundo plano e só mostra as janelas do kit (ui.ps1).
   - Sem internet, GitHub fora do ar ou qualquer erro na verificação: abre o jogo normalmente.
   - A atualização troca só os arquivos do kit (install.ps1 -Update); não mexe no Steam nem nos atalhos.
   - Espera o jogo fechar, para o Steam manter o jogo "em execução" (Steam Input e sobreposição).
@@ -27,7 +27,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $dir = $PSScriptRoot
-$repo = 'murilomattioli/bo1-splitscreen-kit'
+$repo = 'murilomattioli/openblops-kit'
 $Script:ReportRelay = 'https://bo1-kit-reports.bo1-kit.workers.dev/report'   # relay/worker.js na Cloudflare
 $log = Join-Path $dir 'update.log'
 $icon = Join-Path $dir 'art\icon.ico'
@@ -40,7 +40,7 @@ else {
     $default = Get-KitDefaultLanguage
     $codes = @($default) + @($Script:KitLanguages.Keys | Where-Object { $_ -ne $default })
     Set-KitLanguage $default
-    $pick = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading (L 'lang.heading') -Text (L 'lang.text') `
+    $pick = Show-KitDialog -IconPath $icon -Title 'OpenBLOPS Kit' -Heading (L 'lang.heading') -Text (L 'lang.text') `
         -Choices (Get-KitLanguageChoices $codes) -Buttons (L 'lang.continue')
     $chosen = if ($pick.Index -eq 0 -and $null -ne $pick.Choice) { $codes[$pick.Choice] } else { $default }
     Set-KitLanguage $chosen
@@ -389,7 +389,7 @@ function Add-HubHelp($page) {
 
 function Show-Hub([int] $Tab = 0) {
     try {
-        Show-KitHub -IconPath $icon -Title 'Split-Screen Kit' -Heading 'Split-Screen Kit' -Tab $Tab -CloseLabel (L 'common.close') -Tabs @(
+        Show-KitHub -IconPath $icon -Title 'OpenBLOPS Kit' -Heading 'OpenBLOPS Kit' -Tab $Tab -CloseLabel (L 'common.close') -Tabs @(
             @{ Name = (L 'hub.tab.online'); Build = { param($page) Add-HubOnline $page } },
             @{ Name = (L 'hub.tab.controls'); Build = { param($page) Add-HubControls $page } },
             @{ Name = (L 'hub.tab.help'); Build = { param($page) Add-HubHelp $page } }
@@ -532,7 +532,7 @@ function New-GitHubIssue([string] $Title, [string] $Body) {
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $payload = @{ title = $Title; body = $Body } | ConvertTo-Json -Depth 3
-        return Invoke-RestMethod -Method Post -Uri $Script:ReportRelay -TimeoutSec 20 -UserAgent 'bo1-splitscreen-kit' `
+        return Invoke-RestMethod -Method Post -Uri $Script:ReportRelay -TimeoutSec 20 -UserAgent 'openblops-kit' `
             -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($payload))
     } catch {
         Write-Log "envio para o GitHub falhou: $($_.Exception.Message)"
@@ -548,13 +548,13 @@ function Open-GitHubIssueForm([string] $Title, [string] $Body, [string] $Templat
 }
 
 function Show-Sent($issue, [string] $heading, [string] $text) {
-    $r = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading $heading -Text $text -Buttons (L 'sent.github'), (L 'common.close')
+    $r = Show-KitDialog -IconPath $icon -Title 'OpenBLOPS Kit' -Heading $heading -Text $text -Buttons (L 'sent.github'), (L 'common.close')
     if ($r.Index -eq 0) { Start-Process $issue.html_url }
 }
 
 function Show-StarRequest([string] $heading, [string] $text) {
     # Estrela no GitHub: ajuda outras pessoas a acharem o kit (abre a página do projeto; a estrela é com a pessoa).
-    $r = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading $heading -Text $text -Buttons (L 'star.button'), (L 'common.close')
+    $r = Show-KitDialog -IconPath $icon -Title 'OpenBLOPS Kit' -Heading $heading -Text $text -Buttons (L 'star.button'), (L 'common.close')
     if ($r.Index -eq 0) { Start-Process "https://github.com/$repo" }
 }
 
@@ -615,7 +615,7 @@ function Send-CrashReport([string] $consoleLog, [string] $Description, [switch] 
     Open-GitHubIssueForm $title ($summary + "`n`nLogs: arraste o ``$(Split-Path $zip -Leaf)`` da Área de Trabalho para esta caixa. / Drag ``$(Split-Path $zip -Leaf)`` from your Desktop here.") 'crash-report.md'
     Start-Process explorer.exe -ArgumentList "/select,`"$zip`""
     Write-Log "relatório preparado para envio manual: $(Split-Path $zip -Leaf)"
-    [void](Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading (L 'report.manual.heading') `
+    [void](Show-KitDialog -IconPath $icon -Title 'OpenBLOPS Kit' -Heading (L 'report.manual.heading') `
         -Text (L 'report.manual.text' (Split-Path $zip -Leaf)) -Details (L 'common.privacy') -Buttons (L 'report.manual.ok'))
 }
 
@@ -633,7 +633,7 @@ function Show-AfterGame($process, [datetime] $started) {
     if (Test-GameCrashed $process $started) {
         Write-Log "o jogo fechou com erro (código $($process.ExitCode))"
         if (Test-Path -LiteralPath (Join-Path $dir 'autoreport')) { Send-CrashReport $consoleLog '' -Quiet; return }
-        $r = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading (L 'crash.heading') -Text (L 'crash.text') `
+        $r = Show-KitDialog -IconPath $icon -Title 'OpenBLOPS Kit' -Heading (L 'crash.heading') -Text (L 'crash.text') `
             -Details (L 'common.privacy') -InputText '' -Placeholder (L 'crash.placeholder') -InputSize 11 `
             -Checkbox (L 'crash.always') -Buttons (L 'report.send'), (L 'common.later')
         if ($r.Index -ne 0) { return }
@@ -650,7 +650,7 @@ function Show-AfterGame($process, [datetime] $started) {
         if ([datetime]::TryParse((Get-Content -Raw -LiteralPath $stateFile).Trim(), [ref]$last) -and ((Get-Date) - $last).TotalDays -lt 3) { return }
     }
     Set-Content -LiteralPath $stateFile -Value (Get-Date -Format 's') -Encoding ASCII
-    $r = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading (L 'thanks.heading') -Text (L 'thanks.text') `
+    $r = Show-KitDialog -IconPath $icon -Title 'OpenBLOPS Kit' -Heading (L 'thanks.heading') -Text (L 'thanks.text') `
         -Link ((L 'thanks.message') + "|https://github.com/$repo/issues/new?labels=feedback&title=Feedback") `
         -Checkbox (L 'thanks.never') -Buttons (L 'star.button'), (L 'thanks.report'), (L 'common.close')
     if ($r.Checked) { Set-Content -LiteralPath (Join-Path $dir 'nofeedback') -Value 'nofeedback' -Encoding UTF8 }
@@ -684,7 +684,7 @@ function Show-SteamRefresh([switch] $BeforeGame) {
     # Oferece refazer as entradas do Steam. O Steam fecha e reabre, então roda num processo à parte (via WMI, fora da
     # árvore de processos do Steam), sem console. Antes do jogo, sai logo para o Steam fechar limpo e reabre o jogo depois.
     if (-not (Test-SteamRefreshNeeded)) { return }
-    $r = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading (L 'steam.refresh.heading') -Text (L 'steam.refresh.text') `
+    $r = Show-KitDialog -IconPath $icon -Title 'OpenBLOPS Kit' -Heading (L 'steam.refresh.heading') -Text (L 'steam.refresh.text') `
         -Buttons (L 'steam.refresh.go'), (L 'common.later')
     if ($r.Index -ne 0) {
         Set-Content -LiteralPath (Join-Path $dir 'steam-refresh-later.txt') -Value (Get-Date -Format 's') -Encoding ASCII
@@ -707,12 +707,18 @@ if (-not (Test-Path -LiteralPath (Join-Path $dir 'noupdate'))) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         # A página releases/latest redireciona para a tag mais nova. Ela não tem o limite de 60 consultas por hora
         # da API do GitHub sem login, que vários PCs na mesma rede esgotam rápido.
-        $request = [System.Net.HttpWebRequest]::Create("https://github.com/$repo/releases/latest")
-        $request.AllowAutoRedirect = $false
-        $request.UserAgent = 'bo1-splitscreen-kit'
-        $request.Timeout = 5000
-        $response = $request.GetResponse()
-        try { $location = $response.Headers['Location'] } finally { $response.Close() }
+        $nextUrl = "https://github.com/$repo/releases/latest"
+        $location = $null
+        for ($hop = 0; $hop -lt 5; $hop++) {
+            $request = [System.Net.HttpWebRequest]::Create($nextUrl)
+            $request.AllowAutoRedirect = $false
+            $request.UserAgent = 'openblops-kit'
+            $request.Timeout = 5000
+            $response = $request.GetResponse()
+            try { $location = $response.Headers['Location'] } finally { $response.Close() }
+            if (-not $location -or $location -match '/releases/tag/(v[0-9][0-9.]*)$') { break }
+            $nextUrl = $location
+        }
         if ($location -notmatch '/releases/tag/(v[0-9][0-9.]*)$') { throw "resposta inesperada do GitHub: '$location'" }
         $latest = $Matches[1]
         $installed = Get-InstalledTag
@@ -721,14 +727,14 @@ if (-not (Test-Path -LiteralPath (Join-Path $dir 'noupdate'))) {
                 -Text (L 'update.text' $latest $installed) -Link ((L 'update.changes') + "|https://github.com/$repo/releases/tag/$latest") `
                 -Buttons (L 'update.go'), (L 'common.later')
             if ($answer.Index -eq 0) {
-                $tmp = Join-Path $env:TEMP ('bo1-splitscreen-kit-' + $latest)
+                $tmp = Join-Path $env:TEMP ('openblops-kit-' + $latest)
                 if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force }
                 New-Item -ItemType Directory -Path $tmp | Out-Null
                 $zip = Join-Path $tmp 'kit.zip'
-                Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$repo/releases/download/$latest/bo1-splitscreen-kit.zip" `
+                Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$repo/releases/download/$latest/openblops-kit.zip" `
                     -OutFile $zip -TimeoutSec 180
                 Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
-                $installer = Join-Path $tmp 'bo1-splitscreen-kit\install.ps1'
+                $installer = Join-Path $tmp 'openblops-kit\install.ps1'
                 # captura a saída como texto e grava pelo Write-Log, para o update.log ficar todo em UTF-8
                 $output = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -Update -InstallDir $dir 2>&1 | Out-String
                 $code = $LASTEXITCODE
@@ -737,7 +743,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $dir 'noupdate'))) {
                 Write-Log "atualizado de $installed para $latest"
                 Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
                 # O iniciador novo (e as opções de tela novas) valem a partir daqui: reabre com os mesmos parâmetros.
-                $exe = Join-Path $dir 'BlackOpsKit.exe'
+                $exe = Join-Path $dir 'OpenBLOPSKit.exe'
                 $extra = @('-Game', $Game) + $(if ($Join) { @('-Join') } else { @() })
                 if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -ArgumentList $extra }
                 else {

@@ -34,8 +34,8 @@ responde, valida e publica. Roda no PC do mantenedor, que tem o jogo, o código 
 ### 1. Buscar
 
 ```powershell
-gh issue list -R murilomattioli/bo1-splitscreen-kit --state open --search "-label:triaged" --json number,title,body,labels,author,createdAt
-gh issue list -R murilomattioli/bo1-splitscreen-kit --state open --label needs-info --json number,comments,updatedAt
+gh issue list -R murilomattioli/openblops-kit --state open --search "-label:triaged" --json number,title,body,labels,author,createdAt
+gh issue list -R murilomattioli/openblops-kit --state open --label needs-info --json number,comments,updatedAt
 ```
 
 Issues `needs-info` com resposta nova de quem abriu voltam para a triagem (tire `needs-info` e `triaged`). Sem resposta

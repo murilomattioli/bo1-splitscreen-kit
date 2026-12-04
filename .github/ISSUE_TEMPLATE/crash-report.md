@@ -21,5 +21,5 @@ Dica: o atalho "Black Ops - Reportar problema" (Menu Iniciar) preenche isto sozi
 
 ### Logs
 
-<!-- Drag here the newest console_mp_*.log from %LOCALAPPDATA%\OpenBLOPS-BO1\main and any assert_*.log from %LOCALAPPDATA%\OpenBLOPS-BO1 -->
-<!-- Arraste aqui o console_mp_*.log mais recente de %LOCALAPPDATA%\OpenBLOPS-BO1\main e os assert_*.log de %LOCALAPPDATA%\OpenBLOPS-BO1 -->
+<!-- Drag here the newest console_mp_*.log from %LOCALAPPDATA%\OpenBLOPS-Kit\main and any assert_*.log from %LOCALAPPDATA%\OpenBLOPS-Kit -->
+<!-- Arraste aqui o console_mp_*.log mais recente de %LOCALAPPDATA%\OpenBLOPS-Kit\main e os assert_*.log de %LOCALAPPDATA%\OpenBLOPS-Kit -->

@@ -46,7 +46,7 @@ function Select-KitLanguage {
     $codes = @($default) + @($Script:KitLanguages.Keys | Where-Object { $_ -ne $default })
     Set-KitLanguage $default
     $icon = $null
-    $r = Show-KitDialog -Title 'Black Ops Split-Screen Kit' -Heading (L 'lang.heading') -Text (L 'lang.text') `
+    $r = Show-KitDialog -Title 'OpenBLOPS Kit' -Heading (L 'lang.heading') -Text (L 'lang.text') `
         -Choices (Get-KitLanguageChoices $codes) -Buttons (L 'lang.continue')
     if ($r.Index -ne 0 -or $null -eq $r.Choice) { return $default }
     return $codes[$r.Choice]
@@ -70,9 +70,9 @@ function Get-LaunchSettings([string] $InstallDir) {
     return @{ Resolution = $res; Refresh = $hz; Exclusive = (Test-Path -LiteralPath (Join-Path $InstallDir 'exclusive-fullscreen')) }
 }
 
-# O iniciador é o BlackOpsKit.exe da pasta de instalação (tools\KitLauncher.cs, compilado aqui pelo instalador): o
+# O iniciador é o OpenBLOPSKit.exe da pasta de instalação (tools\KitLauncher.cs, compilado aqui pelo instalador): o
 # Windows mostra o nome e o ícone do kit, nunca o PowerShell. Sem ele (compilação falhou), roda pelo conhost --headless.
-$Script:LauncherExeName = 'BlackOpsKit.exe'
+$Script:LauncherExeName = 'OpenBLOPSKit.exe'
 
 function Get-LauncherHost([string] $InstallDir) {
     $exe = Join-Path $InstallDir $Script:LauncherExeName
@@ -87,9 +87,11 @@ function Get-LauncherArgs([string] $InstallDir, [string] $Extra) {
 }
 
 function New-KitLauncherExe([string] $Kit, [string] $InstallDir, [string] $IconPath) {
-    # Compila tools\KitLauncher.cs em <instalação>\BlackOpsKit.exe com o ícone do kit. Devolve $true se deu certo.
+    # Compila tools\KitLauncher.cs em <instalação>\OpenBLOPSKit.exe com o ícone do kit. Devolve $true se deu certo.
     try {
         $out = Join-Path $InstallDir $Script:LauncherExeName
+        $oldExe = Join-Path $InstallDir 'BlackOpsKit.exe'
+        if (Test-Path -LiteralPath $oldExe) { Remove-Item -LiteralPath $oldExe -Force -ErrorAction SilentlyContinue }
         $provider = New-Object Microsoft.CSharp.CSharpCodeProvider
         $cp = New-Object System.CodeDom.Compiler.CompilerParameters
         $cp.GenerateExecutable = $true; $cp.OutputAssembly = $out
@@ -140,7 +142,7 @@ function Assert-NoSmartAppControl {
 }
 
 function Format-DisplayPath([string] $path) {
-    # Mostra caminhos sem o nome de usuário (ex.: %LOCALAPPDATA%\OpenBLOPS-BO1).
+    # Mostra caminhos sem o nome de usuário (ex.: %LOCALAPPDATA%\OpenBLOPS-Kit).
     foreach ($v in 'LOCALAPPDATA', 'APPDATA', 'USERPROFILE') {
         $root = [Environment]::GetEnvironmentVariable($v)
         if ($root -and $path.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { return "%$v%" + $path.Substring($root.Length) }
@@ -226,7 +228,7 @@ function Select-GameDir {
         foreach ($dir in $picked, (Join-Path $picked 'Call of Duty Black Ops'), (Join-Path $picked 'steamapps\common\Call of Duty Black Ops')) {
             if (Test-GameDir $dir) { return $dir }
         }
-        [System.Windows.Forms.MessageBox]::Show("Essa pasta não tem o Black Ops (BlackOps.exe, main e zone):`n$picked", 'Black Ops Split-Screen Kit') | Out-Null
+        [System.Windows.Forms.MessageBox]::Show("Essa pasta não tem o Black Ops (BlackOps.exe, main e zone):`n$picked", 'OpenBLOPS Kit') | Out-Null
     }
 }
 

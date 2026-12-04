@@ -4,7 +4,7 @@
 //
 // POST /report  {"title": "...", "body": "..."}  ->  201 {"number": 12, "html_url": "..."}
 
-const REPO = 'murilomattioli/bo1-splitscreen-kit';
+const REPO = 'murilomattioli/openblops-kit';
 const MAX_BYTES = 160 * 1024; // o kit corta o corpo em 40 mil caracteres; o JSON do PowerShell escapa < > e & em \u003c etc.
 const PER_IP_HOUR = 3;
 const PER_IP_DAY = 8;
@@ -33,7 +33,8 @@ export default {
     if (url.pathname === '/' && request.method === 'GET') return json(200, { ok: true });
     if (url.pathname !== '/report') return json(404, { error: 'not found' });
     if (request.method !== 'POST') return json(405, { error: 'method not allowed' });
-    if (!(request.headers.get('user-agent') || '').startsWith('bo1-splitscreen-kit')) return json(403, { error: 'forbidden' });
+    const ua = request.headers.get('user-agent') || '';
+    if (!ua.startsWith('openblops-kit') && !ua.startsWith('bo1-splitscreen-kit')) return json(403, { error: 'forbidden' });
 
     const raw = await request.text();
     if (raw.length > MAX_BYTES) return json(413, { error: 'too large' });
@@ -59,7 +60,7 @@ export default {
       headers: {
         authorization: `Bearer ${env.GITHUB_TOKEN}`,
         accept: 'application/vnd.github+json',
-        'user-agent': 'bo1-splitscreen-kit-relay',
+        'user-agent': 'openblops-kit-relay',
         'content-type': 'application/json',
       },
       body: JSON.stringify({ title: clean(title), body: clean(body), labels: ['crash', 'auto-report'] }),

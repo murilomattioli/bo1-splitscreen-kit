@@ -1,4 +1,4 @@
-# 🎮 Black Ops Split-Screen Kit
+# 🎮 OpenBLOPS Kit
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
@@ -36,9 +36,9 @@ creates shortcuts for split-screen and direct IP online play.
 
 ### 1. Download and extract
 
-[![Download ZIP](https://img.shields.io/badge/Download-ZIP-2ea44f?style=for-the-badge&logo=github)](https://github.com/murilomattioli/bo1-splitscreen-kit/releases/latest/download/bo1-splitscreen-kit.zip)
+[![Download ZIP](https://img.shields.io/badge/Download-ZIP-2ea44f?style=for-the-badge&logo=github)](https://github.com/murilomattioli/openblops-kit/releases/latest/download/openblops-kit.zip)
 
-This always downloads the latest release ([all releases](https://github.com/murilomattioli/bo1-splitscreen-kit/releases)).
+This always downloads the latest release ([all releases](https://github.com/murilomattioli/openblops-kit/releases)).
 
 Right-click the ZIP → **Extract All** ([help](https://support.microsoft.com/en-us/windows/zip-and-unzip-files-8d28fa72-f2f9-712f-67df-f80cf89fd4e5)).
 
@@ -213,7 +213,7 @@ game on both PCs and start a new match. To avoid it, join at the start of round 
 
 If the game closes with an error, the launcher asks if you want to send a crash report with the game logs. Your Windows
 user name, PC name and part of each IP are removed automatically. No GitHub account is needed: the report becomes an
-[issue](https://github.com/murilomattioli/bo1-splitscreen-kit/issues) in one click. If sending fails, the kit saves a
+[issue](https://github.com/murilomattioli/openblops-kit/issues) in one click. If sending fails, the kit saves a
 `.zip` of the logs to your Desktop and opens the GitHub form already filled in.
 
 <img src="docs/img/crash-en.png" alt="Crash report dialog with optional description and privacy notice" width="420"> &nbsp;
@@ -228,7 +228,7 @@ You can also press **`F6`** in the game → **Help** → **Report a problem** an
 <details>
 <summary><b>🌐 How do I change the kit language?</b></summary>
 
-Run `install` again with `-Language`, or delete `language.txt` inside `%LOCALAPPDATA%\OpenBLOPS-BO1` so the launcher
+Run `install` again with `-Language`, or delete `language.txt` inside `%LOCALAPPDATA%\OpenBLOPS-Kit` so the launcher
 asks again on the next start:
 
 ```powershell
@@ -275,7 +275,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Resolution 2560x1440 -Re
 Paste this into the File Explorer address bar:
 
 ```text
-%LOCALAPPDATA%\OpenBLOPS-BO1
+%LOCALAPPDATA%\OpenBLOPS-Kit
 ```
 
 </details>
@@ -303,7 +303,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
 **What it does**
 
 - Finds Black Ops on any drive (Steam libraries, then common Steam folders; a folder picker if both fail) and installs to
-  `%LOCALAPPDATA%\OpenBLOPS-BO1`. `main` and `zone` are junctions to the game folder, which is never copied or modified.
+  `%LOCALAPPDATA%\OpenBLOPS-Kit`. `main` and `zone` are junctions to the game folder, which is never copied or modified.
 - Starts in a borderless window (`r_noBorder 1`) at the primary monitor's resolution and refresh rate, with the FPS cap
   set to the refresh rate, so `Alt+Tab` does not lose the D3D device. Pass `-ExclusiveFullscreen` for exclusive fullscreen.
 - Generates the split-screen icon and logo at install time from the `BlackOps.exe` icon and the artwork Steam already
@@ -315,7 +315,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
   (`+set splitguest_controller`), starts the game and waits for it. While the game runs, `F6` opens the kit panel, which
   writes to `kit-command.txt`; the game (patch `0003`) reads it every quarter second and runs only `connect`,
   `disconnect`, `reconnect`, `password`, `set onlinegame`, `set systemlink` and `splitguest_controller`. Start menu shortcuts launch directly; Desktop shortcuts launch through Steam (for Steam Input).
-- Optional marker files in `%LOCALAPPDATA%\OpenBLOPS-BO1`: `noupdate` (disables update checks), `noreport` (disables
+- Optional marker files in `%LOCALAPPDATA%\OpenBLOPS-Kit`: `noupdate` (disables update checks), `noreport` (disables
   post-game prompts), `autoreport` (sends crash reports automatically), `nofeedback` (disables the feedback prompt),
   `nosteamrefresh` (never offers to update the Steam library). `setup\` keeps a copy of the installer so the launcher
   can update the Steam entries (`install.ps1 -SteamRefresh`) without the ZIP.
@@ -329,7 +329,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 -RemoveSaves
 |---|---|
 | `-Language en\|pt-BR\|es` | Set kit and shortcut language without prompting |
 | `-GameDir "<path>"` | Use this game folder instead of searching for it |
-| `-InstallDir "<path>"` | Install location (default `%LOCALAPPDATA%\OpenBLOPS-BO1`) |
+| `-InstallDir "<path>"` | Install location (default `%LOCALAPPDATA%\OpenBLOPS-Kit`) |
 | `-Resolution 1920x1080` | Window resolution (default: primary monitor) |
 | `-Refresh 165` | Refresh rate and FPS cap (default: primary monitor) |
 | `-ExclusiveFullscreen` | Use original exclusive fullscreen instead of borderless window |

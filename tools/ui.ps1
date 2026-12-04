@@ -623,7 +623,7 @@ function New-KitInputField {
 
 function Show-KitDialog {
     param(
-        [string] $Title = 'Black Ops Split-Screen Kit',
+        [string] $Title = 'OpenBLOPS Kit',
         [Parameter(Mandatory)] [string] $Heading,
         [string] $Text,
         [string[]] $Buttons = @('OK'),
@@ -772,7 +772,7 @@ function Show-KitHub {
     # Painel único do kit (F6 no jogo): abas com páginas. Cada aba é @{ Name = 'Online'; Build = { param($page) ... } }:
     # o Build empilha controles na página (FlowLayoutPanel, largura $Script:KitUi.Width). $Script:KitHubForm fecha o painel.
     param(
-        [string] $Title = 'Black Ops Split-Screen Kit',
+        [string] $Title = 'OpenBLOPS Kit',
         [Parameter(Mandatory)] [string] $Heading,
         [Parameter(Mandatory)] [object[]] $Tabs,
         [int] $Tab = 0,

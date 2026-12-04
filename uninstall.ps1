@@ -4,7 +4,7 @@
   A pasta do Black Ops nunca é tocada (main e zone são só links e são desfeitos antes de apagar).
 #>
 param(
-    [string] $InstallDir = (Join-Path $env:LOCALAPPDATA 'OpenBLOPS-BO1'),
+    [string] $InstallDir = (Join-Path $env:LOCALAPPDATA 'OpenBLOPS-Kit'),
     [switch] $Yes,
     [switch] $RemoveSaves,
     [switch] $NoSteam

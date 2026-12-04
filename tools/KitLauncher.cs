@@ -1,6 +1,6 @@
 // Iniciador do kit: um .exe com o nome e o ícone do kit, compilado no próprio PC pelo instalador (install.ps1).
 // Roda o launch.ps1 ao lado dele dentro do próprio processo, sem janela de console. Assim o Windows mostra
-// "Black Ops Split-Screen Kit" (barra de tarefas, Gerenciador de Tarefas, Alt+Tab) em vez de PowerShell.
+// "OpenBLOPS Kit" (barra de tarefas, Gerenciador de Tarefas, Alt+Tab) em vez de PowerShell.
 // Argumentos iguais aos do launch.ps1: -Game sp|mp, -Join, -ShowIp, -Report.
 using System;
 using System.IO;
@@ -9,10 +9,10 @@ using System.Management.Automation.Runspaces;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Black Ops Split-Screen Kit")]
-[assembly: AssemblyProduct("Black Ops Split-Screen Kit")]
-[assembly: AssemblyDescription("Launcher for the Black Ops Split-Screen Kit (open source)")]
-[assembly: AssemblyCompany("bo1-splitscreen-kit")]
+[assembly: AssemblyTitle("OpenBLOPS Kit")]
+[assembly: AssemblyProduct("OpenBLOPS Kit")]
+[assembly: AssemblyDescription("Launcher for the OpenBLOPS Kit (open source)")]
+[assembly: AssemblyCompany("openblops-kit")]
 [assembly: AssemblyCopyright("GPL-3.0")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
