@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Fica na pasta de instalação (launch.ps1, com ui.ps1 ao lado) e é o alvo dos atalhos do Steam, da Área de Trabalho e
-  do Menu Iniciar. Roda sem console (conhost --headless) e só mostra as janelas do kit (ui.ps1).
+  do Menu Iniciar, pelo BlackOpsKit.exe (KitLauncher.cs): roda em segundo plano e só mostra as janelas do kit (ui.ps1).
   - Sem internet, GitHub fora do ar ou qualquer erro na verificação: abre o jogo normalmente.
   - A atualização troca só os arquivos do kit (install.ps1 -Update); não mexe no Steam nem nos atalhos.
   - Espera o jogo fechar, para o Steam manter o jogo "em execução" (Steam Input e sobreposição).
@@ -680,9 +680,9 @@ function Test-SteamRefreshNeeded {
     return $false
 }
 
-function Show-SteamRefresh {
-    # Depois do jogo: oferece refazer as entradas do Steam. O Steam fecha e reabre, então roda num processo à parte
-    # (via WMI, fora da árvore de processos do Steam), sem console; o próprio instalador mostra o resultado.
+function Show-SteamRefresh([switch] $BeforeGame) {
+    # Oferece refazer as entradas do Steam. O Steam fecha e reabre, então roda num processo à parte (via WMI, fora da
+    # árvore de processos do Steam), sem console. Antes do jogo, sai logo para o Steam fechar limpo e reabre o jogo depois.
     if (-not (Test-SteamRefreshNeeded)) { return }
     $r = Show-KitDialog -IconPath $icon -Title 'Black Ops Split-Screen Kit' -Heading (L 'steam.refresh.heading') -Text (L 'steam.refresh.text') `
         -Buttons (L 'steam.refresh.go'), (L 'common.later')
@@ -692,9 +692,11 @@ function Show-SteamRefresh {
         return
     }
     $installer = Join-Path $dir 'setup\install.ps1'
-    $cmd = "`"$(Join-Path $env:SystemRoot 'System32\conhost.exe')`" --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$installer`" -SteamRefresh -Yes -InstallDir `"$dir`""
+    $relaunchArgs = if ($BeforeGame) { " -RelaunchGame $Game" + $(if ($Join) { ' -RelaunchJoin' } else { '' }) } else { '' }
+    $cmd = "`"$(Join-Path $env:SystemRoot 'System32\conhost.exe')`" --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$installer`" -SteamRefresh -Yes -InstallDir `"$dir`"$relaunchArgs"
     $p = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd; CurrentDirectory = $dir }
     Write-Log "atualização da biblioteca do Steam iniciada (código $($p.ReturnValue))"
+    if ($BeforeGame) { exit 0 }
 }
 
 if ($ShowIp) { Show-MyIp; exit 0 }
@@ -735,9 +737,13 @@ if (-not (Test-Path -LiteralPath (Join-Path $dir 'noupdate'))) {
                 Write-Log "atualizado de $installed para $latest"
                 Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
                 # O iniciador novo (e as opções de tela novas) valem a partir daqui: reabre com os mesmos parâmetros.
-                $relaunch = @('--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $dir 'launch.ps1')`"", '-Game', $Game)
-                if ($Join) { $relaunch += '-Join' }
-                Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\conhost.exe') -ArgumentList $relaunch
+                $exe = Join-Path $dir 'BlackOpsKit.exe'
+                $extra = @('-Game', $Game) + $(if ($Join) { @('-Join') } else { @() })
+                if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -ArgumentList $extra }
+                else {
+                    $relaunch = @('--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $dir 'launch.ps1')`"") + $extra
+                    Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\conhost.exe') -ArgumentList $relaunch
+                }
                 exit 0
             } else {
                 Write-Log "atualização para $latest recusada"
@@ -747,6 +753,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $dir 'noupdate'))) {
         Write-Log "verificação de atualização falhou: $($_.Exception.Message)"
     }
 }
+
+try { Show-SteamRefresh -BeforeGame } catch { Write-Log "atualização do Steam falhou: $($_.Exception.Message)" }
 
 # Abre o jogo com as opções de tela gravadas pelo instalador e espera ele fechar.
 $exe = Join-Path $dir $(if ($Game -eq 'mp') { 'OpenBLOPS-MP.exe' } else { 'OpenBLOPS.exe' })

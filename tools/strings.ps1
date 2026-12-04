@@ -6,7 +6,7 @@
 
 # Versão do formato das entradas do kit no Steam. Mudou o nome, o alvo ou a lista de entradas? Some 1: o iniciador
 # oferece refazer a biblioteca do Steam (install.ps1 -SteamRefresh) em quem tem o formato antigo.
-$Script:SteamLayout = 3
+$Script:SteamLayout = 4
 
 $Script:KitLanguages = [ordered]@{ 'en' = 'English'; 'pt-BR' = 'Português (Brasil)'; 'es' = 'Español' }
 
@@ -148,6 +148,7 @@ $Script:KitStrings = @{
     'steam.cancelled' = 'Cancelled: close Steam and run again, or use -NoSteam.'
     'steam.stuck' = 'Steam did not close. Close it from Steam > Exit and run again.'
     'steam.noreopen' = 'could not reopen Steam (code {0}); open it from the Start menu'
+    'inst.noexe' = 'could not build the kit launcher ({0}); shortcuts use PowerShell'
     'steam.refresh.heading' = 'Update your Steam library?'
     'steam.refresh.text' = 'The kit changed its games in Steam: new names, a direct launcher and the F6 panel. Steam closes and reopens in a few seconds to save them.'
     'steam.refresh.go' = 'Update Steam'
@@ -308,6 +309,7 @@ $Script:KitStrings = @{
     'steam.cancelled' = 'Cancelado: feche o Steam e rode de novo, ou use -NoSteam.'
     'steam.stuck' = 'O Steam não fechou. Feche pelo menu Steam > Sair e rode de novo.'
     'steam.noreopen' = 'não consegui reabrir o Steam (código {0}); abra pelo menu Iniciar'
+    'inst.noexe' = 'não deu para compilar o iniciador do kit ({0}); os atalhos usam o PowerShell'
     'steam.refresh.heading' = 'Atualizar a biblioteca do Steam?'
     'steam.refresh.text' = 'O kit mudou os jogos dele no Steam: nomes novos, abertura direta e o painel do F6. O Steam fecha e reabre em alguns segundos para salvar.'
     'steam.refresh.go' = 'Atualizar o Steam'
@@ -468,6 +470,7 @@ $Script:KitStrings = @{
     'steam.cancelled' = 'Cancelado: cierra Steam y ejecuta de nuevo, o usa -NoSteam.'
     'steam.stuck' = 'Steam no se cerró. Ciérralo desde Steam > Salir y ejecuta de nuevo.'
     'steam.noreopen' = 'no se pudo reabrir Steam (código {0}); ábrelo desde el menú Inicio'
+    'inst.noexe' = 'no se pudo compilar el lanzador del kit ({0}); los accesos usan PowerShell'
     'steam.refresh.heading' = '¿Actualizar tu biblioteca de Steam?'
     'steam.refresh.text' = 'El kit cambió sus juegos en Steam: nombres nuevos, apertura directa y el panel F6. Steam se cierra y se vuelve a abrir en unos segundos para guardarlos.'
     'steam.refresh.go' = 'Actualizar Steam'

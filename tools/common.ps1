@@ -70,20 +70,45 @@ function Get-LaunchSettings([string] $InstallDir) {
     return @{ Resolution = $res; Refresh = $hz; Exclusive = (Test-Path -LiteralPath (Join-Path $InstallDir 'exclusive-fullscreen')) }
 }
 
-# O iniciador roda pelo conhost --headless: sem janela de console, mesmo com o Windows Terminal como terminal padrão
-# (ele ignora o -WindowStyle Hidden do PowerShell e mostrava uma janela preta atrás das janelas do kit).
-$Script:LauncherHost = Join-Path $env:SystemRoot 'System32\conhost.exe'
+# O iniciador é o BlackOpsKit.exe da pasta de instalação (tools\KitLauncher.cs, compilado aqui pelo instalador): o
+# Windows mostra o nome e o ícone do kit, nunca o PowerShell. Sem ele (compilação falhou), roda pelo conhost --headless.
+$Script:LauncherExeName = 'BlackOpsKit.exe'
+
+function Get-LauncherHost([string] $InstallDir) {
+    $exe = Join-Path $InstallDir $Script:LauncherExeName
+    if (Test-Path -LiteralPath $exe) { return $exe }
+    return (Join-Path $env:SystemRoot 'System32\conhost.exe')
+}
 
 function Get-LauncherArgs([string] $InstallDir, [string] $Extra) {
+    if (Test-Path -LiteralPath (Join-Path $InstallDir $Script:LauncherExeName)) { return "$Extra".Trim() }
     $launcher = Join-Path $InstallDir 'launch.ps1'
     return "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$launcher`" $Extra"
+}
+
+function New-KitLauncherExe([string] $Kit, [string] $InstallDir, [string] $IconPath) {
+    # Compila tools\KitLauncher.cs em <instalação>\BlackOpsKit.exe com o ícone do kit. Devolve $true se deu certo.
+    try {
+        $out = Join-Path $InstallDir $Script:LauncherExeName
+        $provider = New-Object Microsoft.CSharp.CSharpCodeProvider
+        $cp = New-Object System.CodeDom.Compiler.CompilerParameters
+        $cp.GenerateExecutable = $true; $cp.OutputAssembly = $out
+        $cp.CompilerOptions = '/target:winexe /optimize' + $(if ($IconPath -and (Test-Path -LiteralPath $IconPath)) { " /win32icon:`"$IconPath`"" })
+        foreach ($r in 'System.dll', 'System.Core.dll', 'System.Windows.Forms.dll', ([psobject].Assembly.Location)) { [void]$cp.ReferencedAssemblies.Add($r) }
+        $result = $provider.CompileAssemblyFromFile($cp, (Join-Path $Kit 'tools\KitLauncher.cs'))
+        if ($result.Errors.HasErrors) { throw (($result.Errors | Select-Object -First 3 | ForEach-Object { $_.ToString() }) -join '; ') }
+        return $true
+    } catch {
+        Write-Warn2 (L 'inst.noexe' $_.Exception.Message)
+        return $false
+    }
 }
 
 function New-LauncherShortcut([string] $Path, [string] $InstallDir, [string] $Extra, [string] $IconPath) {
     # Atalho .lnk que abre o iniciador sem janela de console.
     $shell = New-Object -ComObject WScript.Shell
     $lnk = $shell.CreateShortcut($Path)
-    $lnk.TargetPath = $Script:LauncherHost
+    $lnk.TargetPath = Get-LauncherHost $InstallDir
     $lnk.Arguments = Get-LauncherArgs $InstallDir $Extra
     $lnk.WorkingDirectory = $InstallDir
     if ($IconPath) { $lnk.IconLocation = "$IconPath,0" }

@@ -653,7 +653,7 @@ function Show-KitDialog {
     $form = New-Object System.Windows.Forms.Form
     $form.Text = $Title; $form.BackColor = $ui.Bg; $form.ForeColor = $ui.Text
     $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false; $form.MinimizeBox = $false
-    $form.StartPosition = 'CenterScreen'; $form.TopMost = $true; $form.ShowInTaskbar = $true
+    $form.StartPosition = 'CenterScreen'; $form.TopMost = $true; $form.ShowInTaskbar = $false
     $form.AutoSize = $true; $form.AutoSizeMode = 'GrowAndShrink'; $form.Padding = New-Object System.Windows.Forms.Padding(28, 24, 28, 22)
     $form.Font = New-KitFont 10; $form.AutoScaleMode = 'Dpi'
     if ($IconPath -and (Test-Path -LiteralPath $IconPath)) { try { $form.Icon = New-Object System.Drawing.Icon($IconPath) } catch { } }
@@ -783,7 +783,7 @@ function Show-KitHub {
     $form = New-Object System.Windows.Forms.Form
     $form.Text = $Title; $form.BackColor = $ui.Bg; $form.ForeColor = $ui.Text
     $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false; $form.MinimizeBox = $false
-    $form.StartPosition = 'CenterScreen'; $form.TopMost = $true; $form.ShowInTaskbar = $true; $form.KeyPreview = $true
+    $form.StartPosition = 'CenterScreen'; $form.TopMost = $true; $form.ShowInTaskbar = $false; $form.KeyPreview = $true
     $form.AutoSize = $true; $form.AutoSizeMode = 'GrowAndShrink'; $form.Padding = New-Object System.Windows.Forms.Padding(28, 14, 28, 22)
     $form.Font = New-KitFont 10; $form.AutoScaleMode = 'Dpi'
     if ($IconPath -and (Test-Path -LiteralPath $IconPath)) { try { $form.Icon = New-Object System.Drawing.Icon($IconPath) } catch { } }

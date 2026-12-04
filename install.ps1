@@ -29,6 +29,8 @@ param(
     [string] $TestSteamUserdata,    # só para testes: pasta userdata alternativa; não fecha o Steam
     [switch] $Update,               # usado pelo iniciador: só troca os arquivos do kit (sem Steam e sem atalhos do Steam)
     [switch] $SteamRefresh,         # usado pelo iniciador: refaz só as entradas do Steam e os atalhos (fecha e reabre o Steam)
+    [ValidateSet('', 'sp', 'mp')] [string] $RelaunchGame = '', # após -SteamRefresh, abre o jogo com o iniciador novo
+    [switch] $RelaunchJoin,
     [switch] $ExclusiveFullscreen   # tela cheia exclusiva do jogo original em vez da janela sem borda (Alt+Tab pode travar)
 )
 
@@ -39,7 +41,7 @@ Assert-NoSmartAppControl
 $kitFiles = @('bin\OpenBLOPS.exe', 'bin\OpenBLOPS-MP.exe', 'bin\steam_api.dll', 'bin\LICENSE-OpenBLOPS-GPL3.txt',
     'VERSION.txt', 'tools\ui.ps1', 'tools\strings.ps1')
 
-$setupFiles = @('install.ps1', 'VERSION.txt', 'tools\common.ps1', 'tools\Kit.cs', 'tools\strings.ps1', 'tools\ui.ps1')
+$setupFiles = @('install.ps1', 'VERSION.txt', 'tools\common.ps1', 'tools\Kit.cs', 'tools\KitLauncher.cs', 'tools\strings.ps1', 'tools\ui.ps1')
 
 function Copy-SetupFiles([string] $from) {
     # Cópia do instalador na pasta de instalação, para o iniciador refazer o Steam (-SteamRefresh) sem o zip do kit.
@@ -76,10 +78,11 @@ if ($Update) {
     }
     Set-Content -LiteralPath (Join-Path $InstallDir 'language.txt') -Value $Script:KitLanguage -Encoding ASCII
     $icon = Join-Path $InstallDir 'art\icon.ico'
+    [void](New-KitLauncherExe $PSScriptRoot $InstallDir $icon)
     $startDir = Join-Path ([Environment]::GetFolderPath('Programs')) $Script:StartMenuFolder
     $shell = New-Object -ComObject WScript.Shell
     $owned = @(Get-ChildItem -LiteralPath $startDir -Filter '*.lnk' -ErrorAction SilentlyContinue |
-        Where-Object { $shell.CreateShortcut($_.FullName).Arguments -like "*$InstallDir*" })
+        Where-Object { $l = $shell.CreateShortcut($_.FullName); $l.Arguments -like "*$InstallDir*" -or $l.TargetPath -like "$InstallDir*" })
     if ($owned.Count) {
         Set-StartMenuShortcuts $startDir $icon
         # Entrar numa partida, Meu IP e Reportar problema foram para o painel do F6: saem da Área de Trabalho
@@ -190,6 +193,7 @@ if ($SteamRefresh) {
     [Bo1Kit.Art]::SaveIco($icon, (Join-Path $art 'icon.ico'))
     $iconPath = Join-Path $art 'icon.ico'
     Write-Ok (L 'inst.icon')
+    [void](New-KitLauncherExe $kit $InstallDir $iconPath)
 
     function Get-SteamArt([string] $file, [string[]] $cacheNames) {
         # Primeiro o cache local do Steam (imagens que o Steam já baixou para o seu jogo), depois o servidor público de imagens da Steam.
@@ -280,7 +284,7 @@ if (-not $NoSteam -and ($steamRoot -or $TestSteamUserdata)) {
             $name = Get-SteamName $g.key
             # appid antigo (outra pasta de instalação) para limpar a arte órfã
             $old = $root.Children | Where-Object { $_.Get('AppName') -and $_.Get('AppName').Text -eq $name } | ForEach-Object { $_.Get('appid').Int }
-            $appid = [Bo1Kit.Steam]::Upsert($root, $name, $Script:LauncherHost, $InstallDir, $iconPath, (Get-LauncherArgs $InstallDir $g.extra))
+            $appid = [Bo1Kit.Steam]::Upsert($root, $name, (Get-LauncherHost $InstallDir), $InstallDir, $iconPath, (Get-LauncherArgs $InstallDir $g.extra))
             foreach ($o in @($old)) { if ($o -and $o -ne $appid) { Remove-GridFiles $grid $o } }
             if ($capsule) { Copy-Item -LiteralPath $capsule -Destination (Join-Path $grid "${appid}p.jpg") -Force }
             if ($header)  { Copy-Item -LiteralPath $header  -Destination (Join-Path $grid "$appid.jpg") -Force }
@@ -318,6 +322,16 @@ foreach ($g in $games) {
 Write-Ok $(if ($runIds.Count) { L 'inst.desktop.steam' } else { L 'inst.desktop.direct' })
 
 if ($SteamRefresh) {
+    if ($RelaunchGame) {
+        $exe = Join-Path $InstallDir $Script:LauncherExeName
+        $extra = @('-Game', $RelaunchGame) + $(if ($RelaunchJoin) { @('-Join') } else { @() })
+        if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -ArgumentList $extra }
+        else {
+            $relaunch = @('--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$(Join-Path $InstallDir 'launch.ps1')`"") + $extra
+            Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\conhost.exe') -ArgumentList $relaunch
+        }
+        exit 0
+    }
     [void](Show-KitDialog -IconPath $iconPath -Title 'Black Ops Split-Screen Kit' -Heading (L 'steam.refresh.done.heading') -Text (L 'steam.refresh.done.text') -Buttons (L 'common.close'))
     exit 0
 }
