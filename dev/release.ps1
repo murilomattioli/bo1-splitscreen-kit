@@ -9,13 +9,14 @@
   3. Gera o zip com git archive (sem .github, relay, dev e tests) e confere CRLF nos scripts e os executáveis
   4. Envia o branch, cria a tag e a release com -Notes (texto ou arquivo .md) e o zip
   5. Baixa o zip publicado e compara o SHA-256 com o local
-  O iniciador dos jogadores oferece a versão nova assim que ela vira a release mais recente.
+  O iniciador dos jogadores oferece a versão nova assim que ela vira a release mais recente (Latest).
+  Título = só o número da versão. Estável: vX.Y.Z (Latest). Teste: vX.Y.Z-beta.N (Pre-release, não chega aos jogadores).
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File dev\release.ps1 -Version v1.4.1 -Notes 'Fix: ...'
 #>
 param(
-    [Parameter(Mandatory)] [ValidatePattern('^v\d+\.\d+\.\d+$')] [string] $Version,
+    [Parameter(Mandatory)] [ValidatePattern('^v\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$')] [string] $Version,   # ex.: v1.6.0 (estável) ou v1.6.0-beta.1 (teste)
     [Parameter(Mandatory)] [string] $Notes,
     [string] $SourceDir,
     [string] $GameDir,
@@ -34,7 +35,11 @@ Step 'Árvore e versão'
 if (& git status --porcelain) { throw 'Há mudanças sem commit. Commite antes da release.' }
 if (-not $DryRun -and (& git tag --list $Version)) { throw "A tag $Version já existe." }
 $latest = (& gh release view -R $repo --json tagName -q .tagName 2>$null)
-if (-not $DryRun -and $latest -and ([version]$Version.TrimStart('v') -le [version]$latest.TrimStart('v'))) { throw "$Version não é maior que a release atual ($latest)." }
+# Versão de teste (-alpha.N, -beta.N, -rc.N): sai como Pre-release e não vira Latest, então a atualização automática
+# (que segue releases/latest) não a oferece aos jogadores. Só a versão estável recebe o selo Latest.
+$isTest = $Version -match '-'
+$core = [version](($Version -replace '-.*$', '').TrimStart('v'))
+if (-not $DryRun -and -not $isTest -and $latest -and ($core -le [version]$latest.TrimStart('v'))) { throw "$Version não é maior que a release estável atual ($latest)." }
 $vfile = Join-Path $kit 'VERSION.txt'
 $text = [IO.File]::ReadAllText($vfile)
 $new = [regex]::Replace($text, '(?m)^kit: v[0-9.]+', "kit: $Version")
@@ -93,7 +98,8 @@ $sum  bo1-splitscreen-kit.zip
 "@
 $notesFile = Join-Path $out 'notes.md'
 Set-Content -LiteralPath $notesFile -Value $body -Encoding UTF8
-& gh release create $Version $zip -R $repo --title $Version --notes-file $notesFile --latest
+$flags = if ($isTest) { @('--prerelease', '--latest=false') } else { @('--latest') }
+& gh release create $Version $zip -R $repo --title $Version --notes-file $notesFile @flags
 if ($LASTEXITCODE) { throw 'gh release create falhou' }
 
 Step 'Conferência do download'
